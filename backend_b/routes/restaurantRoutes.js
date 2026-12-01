@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const router = express.Router();
 const {
   createRestaurant,
@@ -8,9 +8,14 @@ const {
   toggleRestaurantStatus,
   deleteRestaurant,
 } = require("../controllers/restaurantController");
+const { protect, adminOnly } = require("../middleware/authMiddleware");
 
-router.route("/").post(createRestaurant).get(getAllRestaurants);
-router.route("/:id").get(getRestaurantById).put(updateRestaurant).delete(deleteRestaurant);
-router.route("/:id/toggle-status").patch(toggleRestaurantStatus);
+router.route("/").post(protect, adminOnly, createRestaurant).get(getAllRestaurants);
+router
+  .route("/:id")
+  .get(getRestaurantById)
+  .put(protect, adminOnly, updateRestaurant)
+  .delete(protect, adminOnly, deleteRestaurant);
+router.route("/:id/toggle-status").patch(protect, adminOnly, toggleRestaurantStatus);
 
 module.exports = router;
