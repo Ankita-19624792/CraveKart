@@ -4,6 +4,8 @@ const cors = require("cors");
 const connectDB = require("./config/db");
 const restaurantRoutes = require("./routes/restaurantRoutes");
 const foodRoutes = require("./routes/foodRoutes");
+const authRoutes = require("./routes/authRoutes");
+const orderRoutes = require("./routes/orderRoutes");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 // Load environment variables from .env
@@ -21,6 +23,8 @@ app.use(express.json());
 // Routes
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/foods", foodRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/orders", orderRoutes);
 
 // Health-check route
 app.get("/", (req, res) => {
