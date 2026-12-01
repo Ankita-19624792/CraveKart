@@ -86,8 +86,37 @@ const getRestaurantById = async (req, res) => {
   }
 };
 
+// @desc    Update a restaurant
+// @route   PUT /api/restaurants/:id
+const updateRestaurant = async (req, res) => {
+  try {
+    const restaurant = await Restaurant.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+
+    if (!restaurant) {
+      return res.status(404).json({
+        success: false,
+        message: "Restaurant not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: restaurant,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 // @desc    Toggle restaurant open/closed status
-// @route   PATCH /api/restaurants/:id/status
+// @route   PATCH /api/restaurants/:id/toggle-status
 const toggleRestaurantStatus = async (req, res) => {
   try {
     const restaurant = await Restaurant.findById(req.params.id);
@@ -115,9 +144,38 @@ const toggleRestaurantStatus = async (req, res) => {
   }
 };
 
+// @desc    Delete a restaurant (and its menu items)
+// @route   DELETE /api/restaurants/:id
+const deleteRestaurant = async (req, res) => {
+  try {
+    const restaurant = await Restaurant.findByIdAndDelete(req.params.id);
+
+    if (!restaurant) {
+      return res.status(404).json({
+        success: false,
+        message: "Restaurant not found",
+      });
+    }
+
+    await Food.deleteMany({ restaurant: restaurant._id });
+
+    res.status(200).json({
+      success: true,
+      message: "Restaurant deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createRestaurant,
   getAllRestaurants,
   getRestaurantById,
+  updateRestaurant,
   toggleRestaurantStatus,
+  deleteRestaurant,
 };
