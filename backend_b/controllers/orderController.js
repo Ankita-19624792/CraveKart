@@ -102,6 +102,12 @@ const createOrder = async (req, res) => {
       totalAmount: itemsTotal + DELIVERY_FEE,
     });
 
+    // Notify restaurant dashboard of new order in real time
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`restaurant_${restaurant._id}`).emit("new_order", order);
+    }
+
     res.status(201).json({
       success: true,
       data: order,
@@ -200,6 +206,16 @@ const cancelOrder = async (req, res) => {
     order.status = "Cancelled";
     await order.save();
 
+    // Push live cancellation update to the customer's tracking room
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`order_${order._id}`).emit("order_updated", {
+        orderId: order._id,
+        status: order.status,
+        order,
+      });
+    }
+
     res.status(200).json({
       success: true,
       message: "Order cancelled",
@@ -238,6 +254,16 @@ const updateOrderStatus = async (req, res) => {
 
     order.status = status;
     await order.save();
+
+    // Push live status update to anyone watching this order
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`order_${order._id}`).emit("order_updated", {
+        orderId: order._id,
+        status: order.status,
+        order,
+      });
+    }
 
     res.status(200).json({
       success: true,
