@@ -1,0 +1,11 @@
+restaurant_id,restaurant_name,restaurant_type,campus_location,cuisine_type,average_preparation_time_min,average_rating,is_active,data_status,menu_avg_preparation_time_min
+R001,Cafe '96,Cafe,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,10.8
+R002,Raj Canteen,Canteen,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,8.25
+R003,Yamuna Cafe,Cafe,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,14.0
+R004,Mood Ka Food,Food Outlet,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,14.5
+R005,Aunty's Kitchen,Food Outlet,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,10.75
+R006,Pizza Slice,Fast Food Outlet,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,9.333333333333334
+R007,Dewsis,Cafe,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,11.4
+R008,Namaste Tech,Food Outlet,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,15.0
+R009,Abhay Narayan Juice Corner,Juice Corner,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,10.666666666666666
+R010,Desh Raj Juice Corner,Juice Corner,MNNIT campus - exact location to be verified,Multi-cuisine / to be verified,,,True,Outlet name listed in MNNIT annual report; operational status/details require confirmation,11.666666666666666
