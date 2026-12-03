@@ -178,6 +178,8 @@ const getOrderById = async (req, res) => {
 
 // @desc    Cancel an order (owner only, and only while it is still "Placed")
 // @route   PATCH /api/orders/:id/cancel
+// @desc    Cancel an order (triggers Campus Resale if already Confirmed/Preparing)
+// @route   PATCH /api/orders/:id/cancel
 const cancelOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
@@ -196,17 +198,18 @@ const cancelOrder = async (req, res) => {
       });
     }
 
-    if (order.status !== "Placed") {
+    const cancellableStatuses = ["Placed", "Confirmed", "Preparing"];
+    if (!cancellableStatuses.includes(order.status)) {
       return res.status(400).json({
         success: false,
         message: `Order can no longer be cancelled (status: ${order.status})`,
       });
     }
 
+    const previousStatus = order.status;
     order.status = "Cancelled";
     await order.save();
 
-    // Push live cancellation update to the customer's tracking room
     const io = req.app.get("io");
     if (io) {
       io.to(`order_${order._id}`).emit("order_updated", {
@@ -214,12 +217,25 @@ const cancelOrder = async (req, res) => {
         status: order.status,
         order,
       });
+      io.to(`restaurant_${order.restaurant}`).emit("order_updated", {
+        orderId: order._id,
+        status: order.status,
+        order,
+      });
+    }
+
+    let resaleData = null;
+    if (previousStatus === "Confirmed" || previousStatus === "Preparing") {
+      resaleData = await createResaleFromCancelledOrder(order, io);
     }
 
     res.status(200).json({
       success: true,
-      message: "Order cancelled",
+      message: resaleData
+        ? "Order cancelled and listed on Campus Resale!"
+        : "Order cancelled",
       data: order,
+      resale: resaleData,
     });
   } catch (error) {
     res.status(500).json({

@@ -8,6 +8,7 @@ const restaurantRoutes = require("./routes/restaurantRoutes");
 const foodRoutes = require("./routes/foodRoutes");
 const authRoutes = require("./routes/authRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const resaleRoutes = require("./routes/resaleRoutes");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 // Load environment variables from .env
@@ -32,6 +33,12 @@ app.set("io", io);
 
 io.on("connection", (socket) => {
   console.log(`Socket connected: ${socket.id}`);
+
+  // Campus resale live feed room
+  socket.on("join_resale_feed", () => {
+    socket.join("campus_resale");
+    console.log(`Socket ${socket.id} joined room campus_resale`);
+  });
 
   // Customer joins a private room for their specific order
   socket.on("join_order", (orderId) => {
@@ -73,6 +80,7 @@ app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/foods", foodRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/resale", resaleRoutes);
 
 // Health-check route
 app.get("/", (req, res) => {
