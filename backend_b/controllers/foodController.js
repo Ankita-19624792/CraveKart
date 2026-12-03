@@ -1,8 +1,6 @@
 const Food = require("../models/Food");
 const Restaurant = require("../models/Restaurant");
 
-// @desc    Add a new food item to a restaurant
-// @route   POST /api/foods
 const createFood = async (req, res) => {
   try {
     const restaurantExists = await Restaurant.findById(req.body.restaurant);
@@ -26,12 +24,22 @@ const createFood = async (req, res) => {
   }
 };
 
-// @desc    Discover foods with filters (mood, maxPrice, minPrice, isVeg, category, search, restaurant)
-// @route   GET /api/foods
 const getAllFoods = async (req, res) => {
   try {
-    const { mood, maxPrice, minPrice, isVeg, category, search, restaurant } =
-      req.query;
+    const {
+      mood,
+      maxPrice,
+      minPrice,
+      minRating,
+      isVeg,
+      category,
+      search,
+      restaurant,
+      clusterId,
+      sortBy,
+      page = 1,
+      limit = 20,
+    } = req.query;
 
     const filter = { isAvailable: true };
 
@@ -52,7 +60,11 @@ const getAllFoods = async (req, res) => {
     }
 
     if (search) {
-      filter.name = { $regex: search, $options: "i" };
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { category: { $regex: search, $options: "i" } },
+        { moodTags: { $regex: search, $options: "i" } },
+      ];
     }
 
     if (minPrice !== undefined || maxPrice !== undefined) {
@@ -61,13 +73,42 @@ const getAllFoods = async (req, res) => {
       if (maxPrice !== undefined) filter.price.$lte = Number(maxPrice);
     }
 
-    const foods = await Food.find(filter)
-      .populate("restaurant", "name city rating deliveryTime isOpen")
-      .sort({ createdAt: -1 });
+    if (minRating !== undefined) {
+      filter.rating = { $gte: Number(minRating) };
+    }
+
+    if (clusterId !== undefined) {
+      filter.clusterId = Number(clusterId);
+    }
+
+    const sortOptions = {
+      recommended: { recommendedScore: -1, rating: -1 },
+      rating: { rating: -1 },
+      price_asc: { price: 1 },
+      price_desc: { price: -1 },
+      newest: { createdAt: -1 },
+    };
+
+    const sortQuery = sortOptions[sortBy] || { recommendedScore: -1, createdAt: -1 };
+    const pageNum = Math.max(1, Number(page));
+    const limitNum = Math.min(100, Math.max(1, Number(limit)));
+    const skip = (pageNum - 1) * limitNum;
+
+    const [foods, total] = await Promise.all([
+      Food.find(filter)
+        .populate("restaurant", "name city rating deliveryTime isOpen")
+        .sort(sortQuery)
+        .skip(skip)
+        .limit(limitNum),
+      Food.countDocuments(filter),
+    ]);
 
     res.status(200).json({
       success: true,
       count: foods.length,
+      total,
+      page: pageNum,
+      pages: Math.ceil(total / limitNum),
       data: foods,
     });
   } catch (error) {
@@ -78,8 +119,6 @@ const getAllFoods = async (req, res) => {
   }
 };
 
-// @desc    Update a food item (price, description, moodTags, etc.)
-// @route   PUT /api/foods/:id
 const updateFood = async (req, res) => {
   try {
     const food = await Food.findByIdAndUpdate(req.params.id, req.body, {
@@ -106,8 +145,6 @@ const updateFood = async (req, res) => {
   }
 };
 
-// @desc    Toggle food availability (in-stock / out-of-stock)
-// @route   PATCH /api/foods/:id/availability
 const toggleFoodAvailability = async (req, res) => {
   try {
     const food = await Food.findById(req.params.id);
@@ -135,8 +172,6 @@ const toggleFoodAvailability = async (req, res) => {
   }
 };
 
-// @desc    Delete a food item
-// @route   DELETE /api/foods/:id
 const deleteFood = async (req, res) => {
   try {
     const food = await Food.findByIdAndDelete(req.params.id);

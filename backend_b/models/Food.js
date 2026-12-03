@@ -34,6 +34,20 @@ const foodSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    rating: {
+      type: Number,
+      default: 4.0,
+      min: 0,
+      max: 5,
+    },
+    recommendedScore: {
+      type: Number,
+      default: 0,
+    },
+    clusterId: {
+      type: Number,
+      default: null,
+    },
     image: {
       type: String,
       default: "",
@@ -48,5 +62,7 @@ const foodSchema = new mongoose.Schema(
 
 foodSchema.index({ restaurant: 1, category: 1 });
 foodSchema.index({ price: 1, moodTags: 1 });
+foodSchema.index({ recommendedScore: -1, rating: -1 });
+foodSchema.index({ clusterId: 1 });
 
 module.exports = mongoose.model("Food", foodSchema);

@@ -13,7 +13,7 @@ const restaurantSchema = new mongoose.Schema(
       default: "",
     },
     cuisine: {
-      type: [String], // e.g., ["North Indian", "Chinese", "Fast Food"]
+      type: [String],
       required: [true, "At least one cuisine type is required"],
     },
     address: {
@@ -33,12 +33,20 @@ const restaurantSchema = new mongoose.Schema(
       max: 5,
     },
     deliveryTime: {
-      type: Number, // in minutes, e.g., 30
+      type: Number,
       default: 30,
     },
     costForTwo: {
-      type: Number, // in INR, e.g., 400
+      type: Number,
       required: [true, "Average cost for two is required"],
+    },
+    recommendedScore: {
+      type: Number,
+      default: 0,
+    },
+    clusterId: {
+      type: Number,
+      default: null,
     },
     image: {
       type: String,
@@ -53,5 +61,9 @@ const restaurantSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+restaurantSchema.index({ city: 1, isOpen: 1 });
+restaurantSchema.index({ recommendedScore: -1, rating: -1 });
+restaurantSchema.index({ clusterId: 1 });
 
 module.exports = mongoose.model("Restaurant", restaurantSchema);

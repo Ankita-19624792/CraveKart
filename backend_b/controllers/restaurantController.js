@@ -1,8 +1,6 @@
 const Restaurant = require("../models/Restaurant");
 const Food = require("../models/Food");
 
-// @desc    Create a new restaurant
-// @route   POST /api/restaurants
 const createRestaurant = async (req, res) => {
   try {
     const restaurant = await Restaurant.create(req.body);
@@ -18,11 +16,21 @@ const createRestaurant = async (req, res) => {
   }
 };
 
-// @desc    Get all restaurants (with optional filters: city, cuisine, isOpen, search)
-// @route   GET /api/restaurants
 const getAllRestaurants = async (req, res) => {
   try {
-    const { city, cuisine, isOpen, search } = req.query;
+    const {
+      city,
+      cuisine,
+      isOpen,
+      search,
+      minRating,
+      maxDeliveryTime,
+      clusterId,
+      sortBy,
+      page = 1,
+      limit = 20,
+    } = req.query;
+
     const filter = {};
 
     if (city) {
@@ -38,14 +46,48 @@ const getAllRestaurants = async (req, res) => {
     }
 
     if (search) {
-      filter.name = { $regex: search, $options: "i" };
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { cuisine: { $regex: search, $options: "i" } },
+        { city: { $regex: search, $options: "i" } },
+      ];
     }
 
-    const restaurants = await Restaurant.find(filter).sort({ rating: -1 });
+    if (minRating !== undefined) {
+      filter.rating = { $gte: Number(minRating) };
+    }
+
+    if (maxDeliveryTime !== undefined) {
+      filter.deliveryTime = { $lte: Number(maxDeliveryTime) };
+    }
+
+    if (clusterId !== undefined) {
+      filter.clusterId = Number(clusterId);
+    }
+
+    const sortOptions = {
+      recommended: { recommendedScore: -1, rating: -1 },
+      rating: { rating: -1 },
+      deliveryTime: { deliveryTime: 1 },
+      newest: { createdAt: -1 },
+    };
+
+    const sortQuery = sortOptions[sortBy] || { recommendedScore: -1, rating: -1 };
+    const pageNum = Math.max(1, Number(page));
+    const limitNum = Math.min(100, Math.max(1, Number(limit)));
+    const skip = (pageNum - 1) * limitNum;
+
+    const [restaurants, total] = await Promise.all([
+      Restaurant.find(filter).sort(sortQuery).skip(skip).limit(limitNum),
+      Restaurant.countDocuments(filter),
+    ]);
 
     res.status(200).json({
       success: true,
       count: restaurants.length,
+      total,
+      page: pageNum,
+      pages: Math.ceil(total / limitNum),
       data: restaurants,
     });
   } catch (error) {
@@ -56,8 +98,6 @@ const getAllRestaurants = async (req, res) => {
   }
 };
 
-// @desc    Get single restaurant by ID along with its menu items
-// @route   GET /api/restaurants/:id
 const getRestaurantById = async (req, res) => {
   try {
     const restaurant = await Restaurant.findById(req.params.id);
@@ -69,7 +109,10 @@ const getRestaurantById = async (req, res) => {
       });
     }
 
-    const menu = await Food.find({ restaurant: restaurant._id });
+    const menu = await Food.find({ restaurant: restaurant._id }).sort({
+      recommendedScore: -1,
+      rating: -1,
+    });
 
     res.status(200).json({
       success: true,
@@ -86,8 +129,6 @@ const getRestaurantById = async (req, res) => {
   }
 };
 
-// @desc    Update a restaurant
-// @route   PUT /api/restaurants/:id
 const updateRestaurant = async (req, res) => {
   try {
     const restaurant = await Restaurant.findByIdAndUpdate(
@@ -115,8 +156,6 @@ const updateRestaurant = async (req, res) => {
   }
 };
 
-// @desc    Toggle restaurant open/closed status
-// @route   PATCH /api/restaurants/:id/toggle-status
 const toggleRestaurantStatus = async (req, res) => {
   try {
     const restaurant = await Restaurant.findById(req.params.id);
@@ -144,8 +183,6 @@ const toggleRestaurantStatus = async (req, res) => {
   }
 };
 
-// @desc    Delete a restaurant (and its menu items)
-// @route   DELETE /api/restaurants/:id
 const deleteRestaurant = async (req, res) => {
   try {
     const restaurant = await Restaurant.findByIdAndDelete(req.params.id);
