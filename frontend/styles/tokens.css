@@ -1,0 +1,64 @@
+:root {
+  /* Swiggy-inspired design tokens (CraveKart brand) */
+  --color-primary: #FC8019;
+  --color-primary-hover: #E56E0C;
+  --color-primary-light: #FFF3E8;
+  --color-primary-soft: rgba(252, 128, 25, 0.12);
+  /* Text */
+  --color-text-primary: #282C3F;
+  --color-text-secondary: #686B78;
+  --color-text-muted: #93959F;
+  --color-text-inverse: #FFFFFF;
+  /* Surfaces */
+  --color-bg-page: #F4F5F7;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-subtle: #F8F8FA;
+  --color-bg-dark: #171A29;
+  /* Semantic */
+  --color-veg: #1BA672;
+  --color-veg-bg: #E8F8F1;
+  --color-rating: #1BA672;
+  --color-nonveg: #E43B4F;
+  --color-error: #D32F2F;
+  --color-error-bg: #FDECEA;
+  --color-warning: #F59E0B;
+  --color-warning-bg: #FEF3C7;
+  --color-info: #2563EB;
+  --color-info-bg: #EFF6FF;
+  /* Borders */
+  --color-border: #E9E9EB;
+  --color-border-strong: #D4D5D9;
+  /* Typography */
+  --font-sans: 'Inter', 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Spacing & Shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-card: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+  /* Soft shadows only on floating elements */
+  --shadow-none: none;
+  --shadow-subtle: 0 1px 3px rgba(40, 44, 63, 0.06);
+  --shadow-floating: 0 6px 24px rgba(40, 44, 63, 0.14);
+  --shadow-sheet: 0 -8px 32px rgba(40, 44, 63, 0.18);
+  /* Layout */
+  --header-height: 60px;
+  --bottom-nav-height: 64px;
+  --max-width-web: 1200px;
+  --sidebar-width: 240px;
+  /* Z-index */
+  --z-sticky: 20;
+  --z-cart-bar: 30;
+  --z-nav: 40;
+  --z-backdrop: 90;
+  --z-modal: 100;
+  --z-toast: 120;
+}
