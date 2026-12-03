@@ -31,6 +31,16 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "admin"],
       default: "user",
     },
+    hybePoints: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    completedOrdersCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: true }
 );

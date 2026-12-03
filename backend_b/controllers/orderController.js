@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const Food = require("../models/Food");
 const Restaurant = require("../models/Restaurant");
+const User = require("../models/User");
+const Coupon = require("../models/Coupon");
+const { createResaleFromCancelledOrder } = require("./resaleController");
+const { awardLoyaltyOnDelivery } = require("./loyaltyController");
 
 const DELIVERY_FEE = 40;
 
@@ -14,12 +18,18 @@ const STATUS_FLOW = [
   "Cancelled",
 ];
 
-// @desc    Place a new order (prices are always read from the database, never from the client)
+// @desc    Place a new order (prices & loyalty discounts are always verified server-side)
 // @route   POST /api/orders
-// @body    { items: [{ food: "<foodId>", quantity: 2 }], deliveryAddress: { street, city, pincode, phone }, paymentMethod }
+// @body    { items: [{ food: "<foodId>", quantity: 2 }], deliveryAddress, paymentMethod, couponCode, usePoints }
 const createOrder = async (req, res) => {
   try {
-    const { items, deliveryAddress, paymentMethod } = req.body;
+    const {
+      items,
+      deliveryAddress,
+      paymentMethod,
+      couponCode,
+      usePoints = 0,
+    } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({
@@ -91,6 +101,59 @@ const createOrder = async (req, res) => {
 
     const itemsTotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
+    // --- Loyalty Coupon & Hybe Points Redemption ---
+    let couponDiscount = 0;
+    let appliedCouponDoc = null;
+
+    if (couponCode) {
+      appliedCouponDoc = await Coupon.findOne({
+        code: String(couponCode).toUpperCase().trim(),
+        user: req.user._id,
+        isUsed: false,
+        expiresAt: { $gt: new Date() },
+      });
+
+      if (!appliedCouponDoc) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid, expired, or already used coupon code",
+        });
+      }
+
+      if (itemsTotal < appliedCouponDoc.minOrderAmount) {
+        return res.status(400).json({
+          success: false,
+          message: `Minimum order of ₹${appliedCouponDoc.minOrderAmount} required for this coupon`,
+        });
+      }
+
+      couponDiscount =
+        appliedCouponDoc.discountType === "percent"
+          ? Math.round((itemsTotal * appliedCouponDoc.discountValue) / 100)
+          : appliedCouponDoc.discountValue;
+
+      couponDiscount = Math.min(couponDiscount, itemsTotal);
+    }
+
+    const requestedPoints = Math.max(0, Math.floor(Number(usePoints) || 0));
+    let pointsApplied = 0;
+
+    if (requestedPoints > 0) {
+      const user = await User.findById(req.user._id);
+      if (!user || requestedPoints > user.hybePoints) {
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient Hybe Points (available: ${user ? user.hybePoints : 0})`,
+        });
+      }
+
+      const remainingAfterCoupon = Math.max(0, itemsTotal - couponDiscount);
+      pointsApplied = Math.min(requestedPoints, remainingAfterCoupon);
+    }
+
+    const discountAmount = couponDiscount + pointsApplied;
+    const totalAmount = Math.max(0, itemsTotal - discountAmount) + DELIVERY_FEE;
+
     const order = await Order.create({
       user: req.user._id,
       restaurant: restaurant._id,
@@ -99,8 +162,24 @@ const createOrder = async (req, res) => {
       paymentMethod,
       itemsTotal,
       deliveryFee: DELIVERY_FEE,
-      totalAmount: itemsTotal + DELIVERY_FEE,
+      couponCode: appliedCouponDoc ? appliedCouponDoc.code : null,
+      hybePointsUsed: pointsApplied,
+      discountAmount,
+      totalAmount,
     });
+
+    // Finalize coupon usage and deduct redeemed Hybe Points
+    if (appliedCouponDoc) {
+      appliedCouponDoc.isUsed = true;
+      appliedCouponDoc.usedOnOrder = order._id;
+      await appliedCouponDoc.save();
+    }
+
+    if (pointsApplied > 0) {
+      await User.findByIdAndUpdate(req.user._id, {
+        $inc: { hybePoints: -pointsApplied },
+      });
+    }
 
     // Notify restaurant dashboard of new order in real time
     const io = req.app.get("io");
@@ -176,8 +255,6 @@ const getOrderById = async (req, res) => {
   }
 };
 
-// @desc    Cancel an order (owner only, and only while it is still "Placed")
-// @route   PATCH /api/orders/:id/cancel
 // @desc    Cancel an order (triggers Campus Resale if already Confirmed/Preparing)
 // @route   PATCH /api/orders/:id/cancel
 const cancelOrder = async (req, res) => {
@@ -245,9 +322,9 @@ const cancelOrder = async (req, res) => {
   }
 };
 
-// @desc    Update order status (admin only)
+// @desc    Update order status (admin only) & award Hybe Points on "Delivered"
 // @route   PATCH /api/orders/:id/status
-// @body    { status: "Confirmed" }
+// @body    { status: "Delivered" }
 const updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
@@ -271,7 +348,6 @@ const updateOrderStatus = async (req, res) => {
     order.status = status;
     await order.save();
 
-    // Push live status update to anyone watching this order
     const io = req.app.get("io");
     if (io) {
       io.to(`order_${order._id}`).emit("order_updated", {
@@ -281,9 +357,15 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
+    let loyaltyReward = null;
+    if (status === "Delivered") {
+      loyaltyReward = await awardLoyaltyOnDelivery(order, io);
+    }
+
     res.status(200).json({
       success: true,
       data: order,
+      loyalty: loyaltyReward,
     });
   } catch (error) {
     res.status(500).json({

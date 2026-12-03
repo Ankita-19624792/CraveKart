@@ -43,6 +43,27 @@ const orderSchema = new mongoose.Schema(
     },
     itemsTotal: { type: Number, required: true },
     deliveryFee: { type: Number, required: true },
+    couponCode: {
+      type: String,
+      default: null,
+      uppercase: true,
+      trim: true,
+    },
+    hybePointsUsed: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    hybePointsEarned: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     totalAmount: { type: Number, required: true },
     status: {
       type: String,
