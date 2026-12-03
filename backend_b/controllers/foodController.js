@@ -1,5 +1,6 @@
 const Food = require("../models/Food");
 const Restaurant = require("../models/Restaurant");
+const Order = require("../models/Order");
 
 const createFood = async (req, res) => {
   try {
@@ -195,10 +196,137 @@ const deleteFood = async (req, res) => {
   }
 };
 
+// GET /api/foods/mystery — Returns blind surprise bags per open outlet
+const getMysteryBoxes = async (req, res) => {
+  try {
+    const restaurants = await Restaurant.find({ isOpen: { $ne: false } });
+    const mysteryBoxes = [];
+
+    for (const rest of restaurants) {
+      const menu = await Food.find({ restaurant: rest._id, isAvailable: true });
+      if (menu.length < 2) continue;
+
+      const shuffled = [...menu].sort(() => 0.5 - Math.random());
+      const sample = shuffled.slice(0, 2);
+      const originalValue = sample.reduce((sum, item) => sum + item.price, 0);
+      const mysteryPrice = Math.max(30, Math.round(originalValue * 0.6)); // 40% off
+
+      mysteryBoxes.push({
+        restaurant: {
+          _id: rest._id,
+          name: rest.name,
+          city: rest.city,
+          rating: rest.rating,
+          deliveryTime: rest.deliveryTime,
+        },
+        itemCount: 2,
+        originalValue,
+        mysteryPrice,
+        isVeg: sample.every((item) => item.isVeg),
+        label: "Mystery Meal Bag (2 Secret Items)",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      count: mysteryBoxes.length,
+      data: mysteryBoxes,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// POST /api/foods/mystery/claim — Places mystery order while hiding dish names until Delivered
+const claimMysteryBox = async (req, res) => {
+  try {
+    const { restaurantId, isVegOnly, deliveryAddress, paymentMethod } = req.body;
+
+    if (
+      !restaurantId ||
+      !deliveryAddress?.street ||
+      !deliveryAddress?.city ||
+      !deliveryAddress?.phone
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Restaurant and complete deliveryAddress (street, city, phone) are required.",
+      });
+    }
+
+    const filter = { restaurant: restaurantId, isAvailable: true };
+    if (isVegOnly) filter.isVeg = true;
+
+    const menu = await Food.find(filter);
+    if (menu.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Not enough items available for a mystery bag.",
+      });
+    }
+
+    const chosen = [...menu].sort(() => 0.5 - Math.random()).slice(0, 2);
+    const itemsTotal = chosen.reduce((sum, i) => sum + i.price, 0);
+    const discountedItemsTotal = Math.max(30, Math.round(itemsTotal * 0.6));
+    const discountAmount = itemsTotal - discountedItemsTotal;
+    const deliveryFee = 10;
+    const totalAmount = discountedItemsTotal + deliveryFee;
+
+    const order = await Order.create({
+      user: req.user._id,
+      restaurant: restaurantId,
+      items: chosen.map((item) => ({
+        food: item._id,
+        name: item.name, // Saved in DB for kitchen/admin & revealed upon delivery
+        price: item.price,
+        quantity: 1,
+      })),
+      itemsTotal,
+      deliveryFee,
+      discountAmount,
+      totalAmount,
+      deliveryAddress: {
+        street: deliveryAddress.street,
+        city: deliveryAddress.city,
+        pincode: deliveryAddress.pincode || "211004",
+        phone: deliveryAddress.phone,
+      },
+      paymentMethod: ["COD", "Online"].includes(paymentMethod) ? paymentMethod : "COD",
+      isMysteryBox: true,
+    });
+
+    if (req.io) {
+      req.io.to("admin:orders").emit("order:new", order);
+    }
+
+    // Mask dish names in the student response until status becomes "Delivered"
+    const maskedOrder = order.toObject();
+    maskedOrder.items = maskedOrder.items.map((_, idx) => ({
+      name: `🎁 Mystery Item #${idx + 1} (Reveals on Delivery!)`,
+      quantity: 1,
+    }));
+
+    res.status(201).json({
+      success: true,
+      data: maskedOrder,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createFood,
   getAllFoods,
   updateFood,
   toggleFoodAvailability,
   deleteFood,
+  getMysteryBoxes,
+  claimMysteryBox,
 };

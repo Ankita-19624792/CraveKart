@@ -65,6 +65,10 @@ const orderSchema = new mongoose.Schema(
       min: 0,
     },
     totalAmount: { type: Number, required: true },
+    isMysteryBox: {
+      type: Boolean,
+      default: false,
+    },
     status: {
       type: String,
       enum: [
@@ -83,4 +87,4 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ user: 1, createdAt: -1 });
 
-module.exports = mongoose.model("Order", orderSchema);
+module.exports = mongoose.models.Order || mongoose.model("Order", orderSchema);
