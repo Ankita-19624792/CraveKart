@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ClipboardList, Navigation, RotateCcw, Star } from 'lucide-react';
+import { ClipboardList, Navigation, RotateCcw, ShieldCheck, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import EmptyState from '../../components/common/EmptyState';
 import ReviewModal from '../../components/student/ReviewModal';
@@ -124,6 +124,14 @@ export default function OrdersHistoryPage() {
                       >
                         Details
                       </button>
+                      {order.status === 'delivered' && (
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => navigate(`/student/verify/${order.id}`)}
+                        >
+                          <ShieldCheck size={14} /> Verify / Refund
+                        </button>
+                      )}
                       {order.status === 'delivered' && !order.reviewed && (
                         <button
                           className="btn btn-success btn-sm"

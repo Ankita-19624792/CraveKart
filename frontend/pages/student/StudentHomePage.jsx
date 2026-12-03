@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronRight, Flame, RotateCcw, Sparkles, Tag, Users, Wand2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet';
 import EmptyState from '../../components/common/EmptyState';
@@ -11,10 +11,10 @@ import RestaurantCard from '../../components/food/RestaurantCard';
 import { useCart } from '../../context/CartContext';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
-import { FOOD_CATEGORIES, OFFER_BANNERS } from '../../services/mockData';
+import { FOOD_CATEGORIES, MOOD_OPTIONS, OFFER_BANNERS } from '../../services/mockData';
 import { formatCurrency } from '../../utils/formatters';
 export default function StudentHomePage() {
-  const { cafes, orders } = useData();
+  const { cafes, orders, resaleOrders } = useData();
   const { reorderItems } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -240,6 +240,153 @@ export default function StudentHomePage() {
               </button>
             );
           })}
+        </div>
+      </section>
+      {/* P1: Pick Your Mood strip (CraveKart signature feature) */}
+      <section style={{ marginBottom: 18 }}>
+        <div className="section-header">
+          <div>
+            <h2 className="section-title">Pick Your Mood</h2>
+            <p className="section-subtitle">Cravings matched to how you feel right now</p>
+          </div>
+          <button
+            className="btn-ghost"
+            style={{ fontSize: 12, fontWeight: 700 }}
+            onClick={() => navigate('/student/mood')}
+          >
+            Explore All <ChevronRight size={14} />
+          </button>
+        </div>
+        <div
+          className="no-scrollbar"
+          style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}
+        >
+          {MOOD_OPTIONS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => navigate(`/student/mood?mood=${m.id}`)}
+              className="card"
+              style={{
+                flexShrink: 0,
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                borderColor: 'var(--color-border)',
+                cursor: 'pointer',
+              }}
+            >
+              <span style={{ fontSize: 20 }}>{m.emoji}</span>
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>{m.label}</div>
+                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{m.subtitle}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+      {/* P1: Surprise Me + Cancelled Order Resale + Quick Discover Cards */}
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+          gap: 12,
+          marginBottom: 22,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => navigate('/student/surprise')}
+          style={{
+            textAlign: 'left',
+            padding: 16,
+            borderRadius: 'var(--radius-card)',
+            background: 'linear-gradient(135deg, #282C3F 0%, #4338CA 100%)',
+            color: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 800, color: '#FDBA74' }}>
+              <Wand2 size={13} /> SURPRISE ME
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 3 }}>Can&apos;t decide what to eat?</div>
+            <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>
+              Tap for an instant mood-matched pick
+            </div>
+          </div>
+          <ChevronRight size={20} />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/student/resale')}
+          style={{
+            textAlign: 'left',
+            padding: 16,
+            borderRadius: 'var(--radius-card)',
+            background: 'linear-gradient(135deg, #FC8019 0%, #E43B4F 100%)',
+            color: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 800 }}>
+              <Flame size={13} /> FLASH RESALE DEALS
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 3 }}>
+              {resaleOrders.filter((r) => r.status === 'available' && new Date(r.expiresAt).getTime() > Date.now()).length}{' '}
+              Cancelled Orders Up to 50% OFF
+            </div>
+            <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>
+              Freshly packed campus meals nearby
+            </div>
+          </div>
+          <ChevronRight size={20} />
+        </button>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => navigate('/student/offers')}
+            className="card"
+            style={{
+              padding: 14,
+              textAlign: 'left',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Tag size={18} color="var(--color-primary)" />
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>All Offers</div>
+              <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Campus coupons</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/student/community')}
+            className="card"
+            style={{
+              padding: 14,
+              textAlign: 'left',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Users size={18} color="var(--color-veg)" />
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>Community</div>
+              <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Chat & rankings</div>
+            </div>
+          </button>
         </div>
       </section>
       {/* Order Again (Recently Ordered) */}

@@ -1,10 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   INITIAL_CAFES,
+  INITIAL_COMMUNITY_MESSAGES,
   INITIAL_COUPONS,
   INITIAL_HYBE_TRANSACTIONS,
+  INITIAL_KITCHEN_GALLERIES,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
+  INITIAL_RESALE_ORDERS,
   INITIAL_REVIEWS,
 } from '../services/mockData';
 import { createSyncChannel, loadState, saveState } from '../services/storageService';
@@ -24,6 +27,18 @@ export function DataProvider({ children }) {
   const [volunteerOnline, setVolunteerOnline] = useState(() =>
     loadState('volunteer_online', true)
   );
+  const [resaleOrders, setResaleOrders] = useState(() =>
+    loadState('resale_orders', INITIAL_RESALE_ORDERS)
+  );
+  const [kitchenGalleries, setKitchenGalleries] = useState(() =>
+    loadState('kitchen_galleries', INITIAL_KITCHEN_GALLERIES)
+  );
+  const [verifications, setVerifications] = useState(() =>
+    loadState('verifications', {})
+  );
+  const [communityMessages, setCommunityMessages] = useState(() =>
+    loadState('community_msgs', INITIAL_COMMUNITY_MESSAGES)
+  );
   const syncRef = useRef(null);
   useEffect(() => {
     const channel = createSyncChannel((key) => {
@@ -34,6 +49,10 @@ export function DataProvider({ children }) {
       if (key === 'hybe_tx') setHybeTransactions(loadState('hybe_tx', INITIAL_HYBE_TRANSACTIONS));
       if (key === 'notifications') setNotifications(loadState('notifications', INITIAL_NOTIFICATIONS));
       if (key === 'volunteer_online') setVolunteerOnline(loadState('volunteer_online', true));
+      if (key === 'resale_orders') setResaleOrders(loadState('resale_orders', INITIAL_RESALE_ORDERS));
+      if (key === 'kitchen_galleries') setKitchenGalleries(loadState('kitchen_galleries', INITIAL_KITCHEN_GALLERIES));
+      if (key === 'verifications') setVerifications(loadState('verifications', {}));
+      if (key === 'community_msgs') setCommunityMessages(loadState('community_msgs', INITIAL_COMMUNITY_MESSAGES));
     });
     syncRef.current = channel;
     return () => channel.destroy();
@@ -472,6 +491,173 @@ export function DataProvider({ children }) {
   const toggleVolunteerOnline = useCallback(() => {
     persist('volunteer_online', setVolunteerOnline, (prev) => !prev);
   }, []);
+
+  // P1: Cancelled order resale (Cafe lists, Student quick-buys)
+  const listOrderForResale = useCallback(
+    (order, discountPercent = 40, expiryMinutes = 25) => {
+      const originalTotal = order.bill?.itemTotal || order.bill?.grandTotal || 150;
+      const resalePrice = Math.max(25, Math.round(originalTotal * (1 - discountPercent / 100)));
+      const cafe = cafes.find((c) => c.id === order.cafeId);
+      const entry = {
+        id: `RES-${Date.now().toString().slice(-5)}`,
+        originalOrderId: order.id,
+        cafeId: order.cafeId,
+        cafeName: order.cafeName,
+        cafeLocation: order.cafeLocation,
+        distance: cafe?.distance || '0.3 km',
+        discountPercent,
+        originalTotal,
+        resalePrice,
+        expiresAt: new Date(Date.now() + expiryMinutes * 60000).toISOString(),
+        status: 'available',
+        reason: order.rejectReason || order.cancelReason || 'Freshly prepared cancelled order',
+        items: order.items,
+      };
+      persist('resale_orders', setResaleOrders, (prev) => [entry, ...prev]);
+      persist('orders', setOrders, (prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, listedForResale: true } : o))
+      );
+      addNotification({
+        title: `Flash Resale: ${discountPercent}% OFF at ${order.cafeName}`,
+        body: `Grab cancelled order #${order.id} for ₹${resalePrice} before it expires!`,
+        type: 'offer',
+      });
+      return entry;
+    },
+    [cafes, addNotification]
+  );
+  const quickBuyResaleOrder = useCallback(
+    (resaleItem, user, address) => {
+      const cafe = cafes.find((c) => c.id === resaleItem.cafeId) || {
+        id: resaleItem.cafeId,
+        name: resaleItem.cafeName,
+        location: resaleItem.cafeLocation,
+        deliveryTime: 12,
+      };
+      const discount = Math.max(0, resaleItem.originalTotal - resaleItem.resalePrice);
+      const bill = {
+        itemTotal: resaleItem.originalTotal,
+        deliveryFee: 0,
+        platformFee: 5,
+        taxes: 0,
+        discount,
+        hybePointsUsed: 0,
+        hybeDiscount: 0,
+        volunteerTip: 0,
+        grandTotal: resaleItem.resalePrice + 5,
+      };
+      const order = placeOrder({
+        cafe,
+        user,
+        address,
+        items: resaleItem.items.map((it) => ({
+          ...it,
+          lineId: it.lineId || `${cafe.id}__${it.itemId}__resale`,
+          cafeId: cafe.id,
+          cafeName: cafe.name,
+        })),
+        bill,
+        couponCode: `RESALE${resaleItem.discountPercent}`,
+        paymentMethod: 'Quick Buy • Campus Resale',
+        cookingInstructions: `Flash Resale Bundle (${resaleItem.id})`,
+        deliveryInstructions: 'Priority fresh pickup',
+      });
+      // Immediately mark accepted so volunteer can pick it up right away
+      updateOrderStatus(order.id, 'ready');
+      persist('resale_orders', setResaleOrders, (prev) =>
+        prev.map((r) => (r.id === resaleItem.id ? { ...r, status: 'sold' } : r))
+      );
+      return order;
+    },
+    [cafes, placeOrder, updateOrderStatus]
+  );
+  // P1: Unboxing verification & refund requests
+  const submitUnboxingVerification = useCallback(
+    ({ orderId, photoUrl, receivedQuantities, issueType, notes, refundAmount }) => {
+      const hasIssue = issueType !== 'none';
+      const record = {
+        orderId,
+        photoUrl,
+        receivedQuantities,
+        issueType,
+        notes,
+        refundAmount: hasIssue ? refundAmount : 0,
+        status: hasIssue ? 'refund_requested' : 'verified_ok',
+        submittedAt: new Date().toISOString(),
+      };
+      persist('verifications', setVerifications, (prev) => ({
+        ...prev,
+        [orderId]: record,
+      }));
+      addNotification({
+        title: hasIssue
+          ? `Refund Request Logged (#${orderId})`
+          : `Unboxing Verified (#${orderId})`,
+        body: hasIssue
+          ? `Refund of ₹${refundAmount} is under instant campus verification.`
+          : 'Thanks for verifying your meal delivery!',
+        type: 'order',
+      });
+      return record;
+    },
+    [addNotification]
+  );
+  // P1: Kitchen transparency gallery
+  const addKitchenPhoto = useCallback((cafeId, url, caption) => {
+    const newPhoto = {
+      id: `kp-${Date.now()}`,
+      url,
+      caption: caption?.trim() || 'Fresh kitchen hygiene check',
+    };
+    persist('kitchen_galleries', setKitchenGalleries, (prev) => {
+      const current = prev[cafeId] || { photos: [], updatedAt: new Date().toISOString() };
+      return {
+        ...prev,
+        [cafeId]: {
+          updatedAt: new Date().toISOString(),
+          photos: [newPhoto, ...current.photos],
+        },
+      };
+    });
+    return newPhoto;
+  }, []);
+  const removeKitchenPhoto = useCallback((cafeId, photoId) => {
+    persist('kitchen_galleries', setKitchenGalleries, (prev) => {
+      const current = prev[cafeId];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [cafeId]: {
+          ...current,
+          photos: current.photos.filter((p) => p.id !== photoId),
+        },
+      };
+    });
+  }, []);
+  // P1: Cafe owner reply to review
+  const replyToReview = useCallback((reviewId, replyText) => {
+    persist('reviews', setReviews, (prev) =>
+      prev.map((r) =>
+        r.id === reviewId
+          ? { ...r, ownerReply: replyText.trim(), ownerReplyAt: new Date().toISOString() }
+          : r
+      )
+    );
+  }, []);
+  // P1: Community chat
+  const sendCommunityMessage = useCallback((roomId, author, hostel, text) => {
+    const msg = {
+      id: `msg-${Date.now()}`,
+      roomId,
+      author: author || 'Student',
+      hostel: hostel || 'Campus Hostel',
+      text: text.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    persist('community_msgs', setCommunityMessages, (prev) => [...prev, msg]);
+    return msg;
+  }, []);
+
   return (
     <DataContext.Provider
       value={{
@@ -484,6 +670,10 @@ export function DataProvider({ children }) {
         completedOrdersCount,
         notifications,
         volunteerOnline,
+        resaleOrders,
+        kitchenGalleries,
+        verifications,
+        communityMessages,
         placeOrder,
         placeMultiOrder,
         cancelOrder,
@@ -495,9 +685,16 @@ export function DataProvider({ children }) {
         deleteMenuItem,
         submitReview,
         toggleHelpfulReview,
+        replyToReview,
         redeemHybeReward,
         markNotificationsRead,
         toggleVolunteerOnline,
+        listOrderForResale,
+        quickBuyResaleOrder,
+        submitUnboxingVerification,
+        addKitchenPhoto,
+        removeKitchenPhoto,
+        sendCommunityMessage,
       }}
     >
       {children}

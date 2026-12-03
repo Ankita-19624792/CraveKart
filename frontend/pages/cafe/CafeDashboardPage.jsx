@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
+  BarChart3,
   BellRing,
+  Camera,
   Check,
   ClipboardList,
   IndianRupee,
@@ -46,6 +48,8 @@ export default function CafeDashboardPage() {
       badge: incomingOrders.length,
     },
     { path: '/cafe/menu', label: 'Menu', icon: UtensilsCrossed },
+    { path: '/cafe/kitchen', label: 'Kitchen', icon: Camera },
+    { path: '/cafe/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/cafe/profile', label: 'Profile', icon: User },
   ];
   const handleAccept = (orderId) => {

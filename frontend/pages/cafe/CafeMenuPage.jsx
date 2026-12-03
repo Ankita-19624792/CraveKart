@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  BarChart3,
+  Camera,
   ClipboardList,
   Edit3,
   LayoutDashboard,
@@ -12,7 +14,7 @@ import FoodImage from '../../components/common/FoodImage';
 import ImageUpload from '../../components/common/ImageUpload';
 import Modal from '../../components/common/Modal';
 import SearchBar from '../../components/common/SearchBar';
-import Sidebar from '../../components/common/Sidebar';
+import Sidebar from '../../components/common/SideBar';
 import VegMark from '../../components/food/VegMark';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -46,6 +48,8 @@ export default function CafeMenuPage() {
     { path: '/cafe/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/cafe/orders', label: 'Orders', icon: ClipboardList, badge: incomingCount },
     { path: '/cafe/menu', label: 'Menu', icon: UtensilsCrossed },
+    { path: '/cafe/kitchen', label: 'Kitchen', icon: Camera },
+    { path: '/cafe/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/cafe/profile', label: 'Profile', icon: User },
   ];
   const filteredMenu = useMemo(() => {

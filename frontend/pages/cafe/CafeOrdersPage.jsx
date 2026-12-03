@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
+  BarChart3,
+  Camera,
   Check,
   ChefHat,
   ClipboardList,
   Clock,
+  Flame,
   LayoutDashboard,
   PackageCheck,
   User,
@@ -25,13 +28,16 @@ const REJECT_REASONS = [
 ];
 export default function CafeOrdersPage() {
   const { user } = useAuth();
-  const { cafes, orders, updateOrderStatus } = useData();
+  const { cafes, orders, updateOrderStatus, listOrderForResale } = useData();
   const { showToast } = useToast();
   const [selectedCafeId, setSelectedCafeId] = useState(user?.cafeId || 'cafe-1');
   const cafe = cafes.find((c) => c.id === selectedCafeId) || cafes[0];
   const [tab, setTab] = useState('incoming'); // incoming | active | history
   const [rejectOrder, setRejectOrder] = useState(null);
   const [rejectReason, setRejectReason] = useState(REJECT_REASONS[0]);
+  const [resaleTarget, setResaleTarget] = useState(null);
+  const [resaleDiscount, setResaleDiscount] = useState(40);
+  const [resaleMinutes, setResaleMinutes] = useState(25);
   const cafeOrders = useMemo(
     () => orders.filter((o) => o.cafeId === cafe?.id),
     [orders, cafe?.id]
@@ -47,6 +53,8 @@ export default function CafeOrdersPage() {
     { path: '/cafe/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/cafe/orders', label: 'Orders', icon: ClipboardList, badge: incoming.length },
     { path: '/cafe/menu', label: 'Menu', icon: UtensilsCrossed },
+    { path: '/cafe/kitchen', label: 'Kitchen', icon: Camera },
+    { path: '/cafe/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/cafe/profile', label: 'Profile', icon: User },
   ];
   const list = tab === 'incoming' ? incoming : tab === 'active' ? active : history;
@@ -55,6 +63,12 @@ export default function CafeOrdersPage() {
     updateOrderStatus(rejectOrder.id, 'rejected', { rejectReason });
     showToast(`Order #${rejectOrder.id} rejected`, 'info');
     setRejectOrder(null);
+  };
+  const handleConfirmResale = () => {
+    if (!resaleTarget) return;
+    const entry = listOrderForResale(resaleTarget, resaleDiscount, resaleMinutes);
+    showToast(`Listed #${resaleTarget.id} for Flash Resale at ₹${entry.resalePrice}!`, 'success');
+    setResaleTarget(null);
   };
   return (
     <div className="dashboard-layout">
@@ -275,6 +289,38 @@ export default function CafeOrdersPage() {
                             : 'Waiting for volunteer pickup'}
                         </span>
                       )}
+                      {['accepted', 'preparing', 'ready'].includes(ord.status) && (
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          style={{ color: 'var(--color-error)', borderColor: '#F5C2C7' }}
+                          onClick={() => {
+                            updateOrderStatus(ord.id, 'cancelled', { cancelReason: 'Cancelled by cafe' });
+                            showToast(`Order #${ord.id} cancelled — you can now list it for resale`, 'info');
+                          }}
+                        >
+                          Cancel Order
+                        </button>
+                      )}
+                      {['cancelled', 'rejected'].includes(ord.status) && !ord.listedForResale && (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            setResaleTarget(ord);
+                            setResaleDiscount(40);
+                            setResaleMinutes(25);
+                          }}
+                        >
+                          <Flame size={14} /> List for Resale
+                        </button>
+                      )}
+                      {ord.listedForResale && (
+                        <span
+                          className="pill"
+                          style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary)' }}
+                        >
+                          Listed on Flash Resale
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -305,6 +351,46 @@ export default function CafeOrdersPage() {
         </div>
         <button className="btn btn-danger btn-block" onClick={handleConfirmReject}>
           Confirm Reject Order
+        </button>
+      </Modal>
+      <Modal
+        isOpen={Boolean(resaleTarget)}
+        onClose={() => setResaleTarget(null)}
+        title={`List Order #${resaleTarget?.id} for Resale`}
+        maxWidth={400}
+      >
+        <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+          Publish this cancelled meal to nearby students at a flash discount before it loses freshness.
+        </p>
+        <div className="form-group">
+          <label className="form-label">Discount Percentage ({resaleDiscount}% OFF)</label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[30, 40, 50, 60].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                className={`ck-chip ${resaleDiscount === pct ? 'ck-chip--active' : ''}`}
+                onClick={() => setResaleDiscount(pct)}
+              >
+                {pct}% OFF
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Freshness Expiry Window</label>
+          <select
+            className="form-select"
+            value={resaleMinutes}
+            onChange={(e) => setResaleMinutes(Number(e.target.value))}
+          >
+            <option value={15}>15 minutes</option>
+            <option value={25}>25 minutes</option>
+            <option value={40}>40 minutes</option>
+          </select>
+        </div>
+        <button className="btn btn-primary btn-block" onClick={handleConfirmResale}>
+          <Flame size={15} /> Publish to Flash Resale
         </button>
       </Modal>
     </div>

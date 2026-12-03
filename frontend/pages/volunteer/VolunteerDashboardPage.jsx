@@ -9,6 +9,7 @@ import {
   Navigation,
   Power,
   User,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -69,6 +70,7 @@ export default function VolunteerDashboardPage() {
       icon: ClipboardList,
       badge: myActiveDeliveries.length,
     },
+    { path: '/volunteer/earnings', label: 'Earnings', icon: Wallet },
     { path: '/volunteer/profile', label: 'Profile', icon: User },
   ];
   const handleAcceptDelivery = (order) => {

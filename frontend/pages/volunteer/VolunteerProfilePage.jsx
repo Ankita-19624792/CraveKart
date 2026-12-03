@@ -1,6 +1,6 @@
-import { Award, Bike, ClipboardList, LayoutDashboard, LogOut, Star, User } from 'lucide-react';
+import { Award, Bike, ClipboardList, LayoutDashboard, LogOut, Star, User, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../../components/common/Sidebar';
+import Sidebar from '../../components/common/SideBar';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { formatCurrency } from '../../utils/formatters';
@@ -22,6 +22,7 @@ export default function VolunteerProfilePage() {
   const sidebarItems = [
     { path: '/volunteer/dashboard', label: 'Requests', icon: LayoutDashboard, badge: availableRequests },
     { path: '/volunteer/orders', label: 'Deliveries', icon: ClipboardList, badge: activeCount },
+    { path: '/volunteer/earnings', label: 'Earnings', icon: Wallet },
     { path: '/volunteer/profile', label: 'Profile', icon: User },
   ];
   return (

@@ -1,6 +1,6 @@
-import { ClipboardList, LayoutDashboard, LogOut, ShieldCheck, Store, User, UtensilsCrossed } from 'lucide-react';
+import { BarChart3, Camera, ClipboardList, LayoutDashboard, LogOut, ShieldCheck, Store, User, UtensilsCrossed } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../../components/common/Sidebar';
+import Sidebar from '../../components/common/SideBar';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 export default function CafeProfilePage() {
@@ -15,6 +15,8 @@ export default function CafeProfilePage() {
     { path: '/cafe/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/cafe/orders', label: 'Orders', icon: ClipboardList, badge: incomingCount },
     { path: '/cafe/menu', label: 'Menu', icon: UtensilsCrossed },
+    { path: '/cafe/kitchen', label: 'Kitchen', icon: Camera },
+    { path: '/cafe/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/cafe/profile', label: 'Profile', icon: User },
   ];
   return (
