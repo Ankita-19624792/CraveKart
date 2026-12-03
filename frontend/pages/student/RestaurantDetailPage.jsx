@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Camera,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -29,11 +30,12 @@ import { formatCurrency, formatTimeAgo } from '../../utils/formatters';
 export default function RestaurantDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { cafes, reviews, toggleHelpfulReview } = useData();
+  const { cafes, reviews, kitchenGalleries, toggleHelpfulReview } = useData();
   const { user, toggleFavouriteCafe } = useAuth();
   const { addItem, decrementItemById, getItemQuantity } = useCart();
   const { showToast } = useToast();
   const cafe = cafes.find((c) => c.id === id);
+  const kitchenGallery = kitchenGalleries[id] || { photos: [], updatedAt: null };
   const [vegOnly, setVegOnly] = useState(false);
   const [menuQuery, setMenuQuery] = useState('');
   const [collapsedCats, setCollapsedCats] = useState({});
@@ -288,6 +290,58 @@ export default function RestaurantDetailPage() {
           })}
         </div>
       )}
+      {/* P1: Kitchen Transparency Gallery */}
+      <section className="card" style={{ padding: 18, marginTop: 18 }}>
+        <div className="section-header">
+          <div>
+            <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <Camera size={18} color="var(--color-primary)" /> Kitchen Transparency Gallery
+            </h2>
+            <p className="section-subtitle">
+              {kitchenGallery.updatedAt
+                ? `Last updated ${formatTimeAgo(kitchenGallery.updatedAt)}`
+                : 'No kitchen hygiene photos uploaded yet'}
+            </p>
+          </div>
+          {kitchenGallery.photos.length > 0 && (
+            <span
+              className="pill"
+              style={{ background: 'var(--color-veg-bg)', color: 'var(--color-veg)', fontSize: 11 }}
+            >
+              Verified Hygiene
+            </span>
+          )}
+        </div>
+        {kitchenGallery.photos.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+            This cafe hasn&apos;t uploaded live kitchen photos yet.
+          </p>
+        ) : (
+          <div className="no-scrollbar" style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
+            {kitchenGallery.photos.map((kp) => (
+              <div
+                key={kp.id}
+                style={{
+                  minWidth: 210,
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  border: '1px solid var(--color-border)',
+                  flexShrink: 0,
+                }}
+              >
+                <FoodImage
+                  src={kp.url}
+                  alt={kp.caption}
+                  style={{ width: '100%', height: 126 }}
+                />
+                <div style={{ padding: '8px 10px', fontSize: 12, fontWeight: 700 }}>
+                  {kp.caption}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       {/* Ratings & Reviews Section */}
       <section className="card" style={{ padding: 18, marginTop: 18 }}>
         <div className="section-header">
@@ -343,6 +397,21 @@ export default function RestaurantDetailPage() {
                     alt="Review meal photo"
                     style={{ width: 96, height: 76, borderRadius: 8, marginBottom: 8 }}
                   />
+                )}
+                {rev.ownerReply && (
+                  <div
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 8,
+                      background: 'var(--color-bg-subtle)',
+                      fontSize: 12,
+                      color: 'var(--color-text-secondary)',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <strong style={{ color: 'var(--color-text-primary)' }}>Cafe Reply:</strong>{' '}
+                    {rev.ownerReply}
+                  </div>
                 )}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>

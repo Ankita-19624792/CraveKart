@@ -8,6 +8,7 @@ import {
   MessageCircle,
   Phone,
   Send,
+  ShieldCheck,
   Star,
   XCircle,
 } from 'lucide-react';
@@ -364,6 +365,17 @@ export default function OrderTrackingPage() {
           >
             <XCircle size={16} />
             <span>Cancel Order (Free before cafe accepts)</span>
+          </button>
+        )}
+        {/* Unboxing verification & refund shortcut for delivered orders */}
+        {order.status === 'delivered' && (
+          <button
+            className="btn btn-secondary btn-block"
+            style={{ marginTop: 12 }}
+            onClick={() => navigate(`/student/verify/${order.id}`)}
+          >
+            <ShieldCheck size={16} color="var(--color-veg)" />
+            <span>Unboxing Verification / Report Missing Item</span>
           </button>
         )}
       </div>

@@ -838,4 +838,175 @@ export const INITIAL_NOTIFICATIONS = [
     read: true,
     createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
   },
+    {
+    id: 'notif-3',
+    title: 'Flash Resale: 45% OFF Cancelled Order Nearby',
+    body: 'Wok & Momo Corner order at Hostel Zone Food Court expires in 20 mins!',
+    type: 'offer',
+    read: false,
+    createdAt: new Date(Date.now() - 60000 * 12).toISOString(),
+  },
+];
+/* P1 Differentiator Data */
+export const MOOD_OPTIONS = [
+  { id: 'happy', label: 'Happy', emoji: '😄', subtitle: 'Celebrate with something bold', accent: '#FC8019' },
+  { id: 'sad', label: 'Sad', emoji: '🥹', subtitle: 'Warm comfort food hug', accent: '#6366F1' },
+  { id: 'stressed', label: 'Stressed', emoji: '😵‍💫', subtitle: 'Exam-night crunchy relief', accent: '#E43B4F' },
+  { id: 'tired', label: 'Tired', emoji: '😴', subtitle: 'Quick energy & caffeine boost', accent: '#0F766E' },
+  { id: 'excited', label: 'Excited', emoji: '🤩', subtitle: 'Feast-worthy crowd pleasers', accent: '#1BA672' },
+  { id: 'bored', label: 'Bored', emoji: '🥱', subtitle: 'Fun street-style snacks', accent: '#D97706' },
+];
+export const FLAVOUR_OPTIONS = ['Spicy', 'Sweet', 'Savoury', 'Continental'];
+export function inferDishProfile(item, cafe) {
+  const txt = `${item.name} ${item.category} ${item.description || ''} ${(cafe?.cuisines || []).join(' ')}`.toLowerCase();
+  const flavours = [];
+  if (/(spicy|peri|chilli|tikka|dum|podi|schezwan|masala|tandoori|nashville)/.test(txt)) {
+    flavours.push('Spicy');
+  }
+  if (/(gulab|jamun|chocolate|brownie|shake|sweet|ice cream|dessert|coffee|chai)/.test(txt)) {
+    flavours.push('Sweet');
+  }
+  if (/(pizza|burger|sandwich|fries|cheese|continental)/.test(txt)) {
+    flavours.push('Continental');
+  }
+  if (flavours.length === 0 || /(biryani|dosa|idli|thali|paratha|roll|momo|noodle|maggi)/.test(txt)) {
+    flavours.push('Savoury');
+  }
+  const moods = [];
+  if (flavours.includes('Spicy')) moods.push('stressed', 'excited', 'bored');
+  if (flavours.includes('Sweet')) moods.push('happy', 'sad', 'tired');
+  if (flavours.includes('Continental')) moods.push('happy', 'excited', 'bored');
+  if (flavours.includes('Savoury')) moods.push('sad', 'tired', 'happy', 'stressed');
+  if (/(coffee|chai|maggi)/.test(txt)) moods.push('tired', 'stressed');
+  if (/(biryani|pizza|thali)/.test(txt)) moods.push('happy', 'excited');
+  return {
+    flavours: [...new Set(flavours)],
+    moods: [...new Set(moods)],
+  };
+}
+export const INITIAL_KITCHEN_GALLERIES = {
+  'cafe-1': {
+    updatedAt: new Date(Date.now() - 3600000 * 6).toISOString(),
+    photos: [
+      {
+        id: 'kp-101',
+        caption: 'Sanitised Dum Handi Prep Counter',
+        url: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=600&q=80',
+      },
+      {
+        id: 'kp-102',
+        caption: 'Fresh Basmati & Spice Storage Rack',
+        url: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=600&q=80',
+      },
+    ],
+  },
+  'cafe-2': {
+    updatedAt: new Date(Date.now() - 86400000 * 9).toISOString(), // 9 days ago -> triggers stale reminder!
+    photos: [
+      {
+        id: 'kp-201',
+        caption: 'Espresso Machine & Blending Station',
+        url: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80',
+      },
+    ],
+  },
+  'cafe-3': {
+    updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+    photos: [
+      {
+        id: 'kp-301',
+        caption: 'High-Flame Wok & Bamboo Steamer Area',
+        url: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=600&q=80',
+      },
+    ],
+  },
+};
+export const INITIAL_RESALE_ORDERS = [
+  {
+    id: 'RES-401',
+    originalOrderId: 'CK-938110',
+    cafeId: 'cafe-3',
+    cafeName: 'Wok & Momo Corner',
+    cafeLocation: 'Hostel Zone Food Court, Stall 3',
+    distance: '0.4 km',
+    discountPercent: 45,
+    originalTotal: 234,
+    resalePrice: 129,
+    expiresAt: new Date(Date.now() + 60000 * 24).toISOString(),
+    status: 'available',
+    reason: 'Cancelled at gate before pickup — freshly steamed & sealed',
+    items: [
+      {
+        itemId: 'item-301',
+        name: 'Tandoori Kurkure Veg Momos (8 Pcs)',
+        isVeg: true,
+        quantity: 1,
+        unitPrice: 119,
+        image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=400&q=80',
+      },
+      {
+        itemId: 'item-303',
+        name: 'Street Style Hakka Noodles',
+        isVeg: true,
+        quantity: 1,
+        unitPrice: 115,
+        image: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+  {
+    id: 'RES-402',
+    originalOrderId: 'CK-938055',
+    cafeId: 'cafe-5',
+    cafeName: 'The Night Owl Pizza & Burgers',
+    cafeLocation: 'Sports Complex Lane',
+    distance: '0.5 km',
+    discountPercent: 40,
+    originalTotal: 199,
+    resalePrice: 119,
+    expiresAt: new Date(Date.now() + 60000 * 16).toISOString(),
+    status: 'available',
+    reason: 'Duplicate order cancelled before dispatch — hot out of oven',
+    items: [
+      {
+        itemId: 'item-501',
+        name: 'Double Loaded Farmhouse Pizza',
+        isVeg: true,
+        quantity: 1,
+        unitPrice: 199,
+        image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+];
+export const COLLEGE_CHAT_ROOMS = [
+  { id: 'iit-north-general', name: 'IIT Campus North • Cravings', members: 342 },
+  { id: 'aryabhatta-hostel', name: 'Aryabhatta & Gargi Night Owls', members: 189 },
+  { id: 'exam-week-fuel', name: 'Library & Exam Fuel Deals', members: 264 },
+];
+export const INITIAL_COMMUNITY_MESSAGES = [
+  {
+    id: 'msg-1',
+    roomId: 'iit-north-general',
+    author: 'Rohan Verma',
+    hostel: 'Ramanujan Block',
+    text: 'Heads up! Biryani Blues just dropped a fresh batch of Dum Biryani — super aromatic today.',
+    createdAt: new Date(Date.now() - 60000 * 35).toISOString(),
+  },
+  {
+    id: 'msg-2',
+    roomId: 'iit-north-general',
+    author: 'Meera Nair',
+    hostel: 'Gargi Hostel',
+    text: 'Anyone splitting a multi-cafe cart from Nescafe + Wok & Momo? Cold coffee + momos hits different.',
+    createdAt: new Date(Date.now() - 60000 * 14).toISOString(),
+  },
+  {
+    id: 'msg-3',
+    roomId: 'aryabhatta-hostel',
+    author: 'Siddharth K',
+    hostel: 'Aryabhatta Hostel',
+    text: 'Check Cancelled Order Resale! Snagged a farmhouse pizza for ₹119 ten mins ago.',
+    createdAt: new Date(Date.now() - 60000 * 8).toISOString(),
+  },
 ];

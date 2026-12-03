@@ -1,11 +1,11 @@
-import { Award, ClipboardList, Home, Search, User } from 'lucide-react';
+import { Award, Home, Search, User, Users } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './Common.css';
 const TABS = [
   { path: '/student/home', label: 'Home', icon: Home },
   { path: '/student/search', label: 'Search', icon: Search },
   { path: '/student/rewards', label: 'Hybe', icon: Award },
-  { path: '/student/orders', label: 'Orders', icon: ClipboardList },
+  { path: '/student/community', label: 'Community', icon: Users },
   { path: '/student/profile', label: 'Account', icon: User },
 ];
 export default function BottomNav() {

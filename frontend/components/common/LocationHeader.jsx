@@ -8,7 +8,9 @@ import {
   MapPin,
   Search,
   ShoppingBag,
+  Tag,
   User,
+  Users,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -119,7 +121,21 @@ export default function LocationHeader() {
                 onClick={() => navigate('/student/rewards')}
               >
                 <Award size={16} />
-                <span>Hybe Points</span>
+                <span>Hybe</span>
+              </button>
+              <button
+                className={`ck-nav-link ${location.pathname === '/student/community' ? 'ck-nav-link--active' : ''}`}
+                onClick={() => navigate('/student/community')}
+              >
+                <Users size={16} />
+                <span>Community</span>
+              </button>
+              <button
+                className={`ck-nav-link ${location.pathname === '/student/offers' ? 'ck-nav-link--active' : ''}`}
+                onClick={() => navigate('/student/offers')}
+              >
+                <Tag size={16} />
+                <span>Offers</span>
               </button>
               <button
                 className={`ck-nav-link ${location.pathname === '/student/orders' ? 'ck-nav-link--active' : ''}`}
@@ -208,12 +224,23 @@ export default function LocationHeader() {
                   }}
                 >
                   <strong style={{ fontSize: 14 }}>Notifications</strong>
-                  <button
-                    onClick={() => setNotifOpen(false)}
-                    style={{ fontSize: 12, color: 'var(--color-primary)', fontWeight: 700 }}
-                  >
-                    Close
-                  </button>
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <button
+                      onClick={() => {
+                        setNotifOpen(false);
+                        navigate('/notifications');
+                      }}
+                      style={{ fontSize: 12, color: 'var(--color-primary)', fontWeight: 700 }}
+                    >
+                      View All
+                    </button>
+                    <button
+                      onClick={() => setNotifOpen(false)}
+                      style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 700 }}
+                    >
+                      Close
+                    </button>
+                  </div>
                 </div>
                 {notifications.length === 0 ? (
                   <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0 }}>

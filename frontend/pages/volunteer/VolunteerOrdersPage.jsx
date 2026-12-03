@@ -9,6 +9,7 @@ import {
   PackageCheck,
   Phone,
   User,
+  Wallet,
 } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import Modal from '../../components/common/Modal';
@@ -49,6 +50,7 @@ export default function VolunteerOrdersPage() {
       icon: ClipboardList,
       badge: activeDeliveries.length,
     },
+    { path: '/volunteer/earnings', label: 'Earnings', icon: Wallet },
     { path: '/volunteer/profile', label: 'Profile', icon: User },
   ];
   const handleConfirmOtp = (e) => {
