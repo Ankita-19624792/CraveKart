@@ -1,0 +1,85 @@
+import { createContext, useCallback, useContext, useState } from 'react';
+import { INITIAL_ADDRESSES } from '../services/mockData';
+import { loadState, saveState } from '../services/storageService';
+const LocationContext = createContext(null);
+export function LocationProvider({ children }) {
+  const [addresses, setAddresses] = useState(() =>
+    loadState('addresses', INITIAL_ADDRESSES)
+  );
+  const [selectedAddressId, setSelectedAddressId] = useState(() => {
+    const saved = loadState('selected_address_id', null);
+    if (saved) return saved;
+    const def = INITIAL_ADDRESSES.find((a) => a.isDefault);
+    return def ? def.id : INITIAL_ADDRESSES[0].id;
+  });
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const selectedAddress =
+    addresses.find((a) => a.id === selectedAddressId) || addresses[0] || null;
+  const selectAddress = useCallback((id) => {
+    setSelectedAddressId(id);
+    saveState('selected_address_id', id);
+    setIsPickerOpen(false);
+  }, []);
+  const addAddress = useCallback((addr) => {
+    const newAddr = {
+      ...addr,
+      id: `addr-${Date.now()}`,
+    };
+    setAddresses((prev) => {
+      const updated = addr.isDefault
+        ? prev.map((a) => ({ ...a, isDefault: false })).concat(newAddr)
+        : prev.concat(newAddr);
+      saveState('addresses', updated);
+      return updated;
+    });
+    setSelectedAddressId(newAddr.id);
+    saveState('selected_address_id', newAddr.id);
+    return newAddr;
+  }, []);
+  const updateAddress = useCallback((id, updates) => {
+    setAddresses((prev) => {
+      const updated = prev.map((a) => {
+        if (a.id === id) return { ...a, ...updates };
+        if (updates.isDefault) return { ...a, isDefault: false };
+        return a;
+      });
+      saveState('addresses', updated);
+      return updated;
+    });
+  }, []);
+  const deleteAddress = useCallback(
+    (id) => {
+      setAddresses((prev) => {
+        const filtered = prev.filter((a) => a.id !== id);
+        saveState('addresses', filtered);
+        if (selectedAddressId === id && filtered.length > 0) {
+          setSelectedAddressId(filtered[0].id);
+          saveState('selected_address_id', filtered[0].id);
+        }
+        return filtered;
+      });
+    },
+    [selectedAddressId]
+  );
+  return (
+    <LocationContext.Provider
+      value={{
+        addresses,
+        selectedAddress,
+        isPickerOpen,
+        setIsPickerOpen,
+        selectAddress,
+        addAddress,
+        updateAddress,
+        deleteAddress,
+      }}
+    >
+      {children}
+    </LocationContext.Provider>
+  );
+}
+export function useLocationContext() {
+  const ctx = useContext(LocationContext);
+  if (!ctx) throw new Error('useLocationContext must be used within LocationProvider');
+  return ctx;
+}
