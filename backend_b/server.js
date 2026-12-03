@@ -9,6 +9,7 @@ const foodRoutes = require("./routes/foodRoutes");
 const authRoutes = require("./routes/authRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const resaleRoutes = require("./routes/resaleRoutes");
+const loyaltyRoutes = require("./routes/loyaltyRoutes");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 // Load environment variables from .env
@@ -81,6 +82,7 @@ app.use("/api/foods", foodRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/resale", resaleRoutes);
+app.use("/api/loyalty", loyaltyRoutes);
 
 // Health-check route
 app.get("/", (req, res) => {
