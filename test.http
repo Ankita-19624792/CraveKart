@@ -1,0 +1,21 @@
+
+### Test User
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+    "name": "voluunteer",
+    "email": "volunteer@food.com",
+    "password": "volunteer123"
+}
+
+
+
+### Login User
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "volunteer@food.com",
+    "password": "volunteer123"
+}
