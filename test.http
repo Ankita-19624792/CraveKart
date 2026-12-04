@@ -19,3 +19,42 @@ Content-Type: application/json
     "email": "volunteer@food.com",
     "password": "volunteer123"
 }
+
+
+### Update Profile
+PUT http://localhost:5000/api/users/profile
+Authorization: Bearer PASTE_YOUR_ACTUAL_TOKEN
+Content-Type: application/json
+
+{
+    "name": "Ankita"
+}
+
+### Register
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+    "name": "Ankita",
+    "email": "ankita_test@example.com",
+    "password": "YourPassword123"
+}
+
+### Login
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "ankita_test@example.com",
+    "password": "YourPassword123"
+}
+
+### Update Profile
+PUT http://localhost:5000/api/users/profile
+Authorization: Bearer PASTE_NEW_TOKEN_HERE
+Content-Type: application/json
+
+{
+    "name": "Ankita"
+}
+

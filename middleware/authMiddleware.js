@@ -1,14 +1,14 @@
 
 const jwt = require('jsonwebtoken');
 
-const protect = (req, res, next) => {
+const authMiddleware = (req, res, next) => {
     try {
-        // Get token from request header
+        // Get token from Authorization header
         const authHeader = req.headers.authorization;
 
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
             return res.status(401).json({
-                message: 'No token provided. Please login.'
+                message: 'No token provided'
             });
         }
 
@@ -21,17 +21,20 @@ const protect = (req, res, next) => {
             process.env.JWT_SECRET
         );
 
-        // Store user information in request
+        // Store decoded user data in request
         req.user = decoded;
 
-        // Allow request to continue
+        // Continue to next middleware/controller
         next();
 
     } catch (error) {
+        console.log('JWT ERROR:', error.name);
+        console.log('JWT MESSAGE:', error.message);
+
         return res.status(401).json({
             message: 'Invalid or expired token'
         });
     }
 };
 
-module.exports = protect;
+module.exports = authMiddleware;
