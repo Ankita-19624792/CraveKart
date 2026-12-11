@@ -1,0 +1,58 @@
+const mongoose = require('mongoose');
+
+const orderSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true, index: true },
+  batchId: { type: String, default: null },
+  batchOrderIds: [{ type: String }],
+  cafeId: { type: String, required: true, index: true },
+  cafeName: { type: String, required: true },
+  cafeLocation: { type: String, default: '' },
+  studentId: { type: String, required: true, index: true },
+  studentName: { type: String, required: true },
+  studentPhone: { type: String, default: '' },
+  address: {
+    id: String,
+    label: String,
+    hostel: String,
+    block: String,
+    room: String,
+    landmark: String,
+  },
+  items: { type: Array, default: [] },
+  bill: {
+    itemTotal: { type: Number, default: 0 },
+    deliveryFee: { type: Number, default: 0 },
+    platformFee: { type: Number, default: 5 },
+    taxes: { type: Number, default: 0 },
+    discount: { type: Number, default: 0 },
+    hybePointsUsed: { type: Number, default: 0 },
+    hybeDiscount: { type: Number, default: 0 },
+    volunteerTip: { type: Number, default: 0 },
+    grandTotal: { type: Number, default: 0 },
+  },
+  couponCode: { type: String, default: null },
+  paymentMethod: { type: String, default: 'UPI' },
+  cookingInstructions: { type: String, default: '' },
+  deliveryInstructions: { type: String, default: '' },
+  status: {
+    type: String,
+    enum: ['placed', 'accepted', 'preparing', 'ready', 'picked_up', 'on_the_way', 'delivered', 'cancelled', 'rejected'],
+    default: 'placed',
+    index: true,
+  },
+  prepMinutes: { type: Number, default: 15 },
+  deliveryOtp: { type: String, default: '1234' },
+  volunteer: {
+    id: String,
+    name: String,
+    phone: String,
+    rating: Number,
+    vehicle: String,
+  },
+  hybePointsEarned: { type: Number, default: 10 },
+  reviewed: { type: Boolean, default: false },
+  rejectReason: { type: String, default: '' },
+  cancelReason: { type: String, default: '' },
+}, { timestamps: true });
+
+module.exports = mongoose.model('Order', orderSchema);

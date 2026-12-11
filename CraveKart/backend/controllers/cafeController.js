@@ -1,0 +1,271 @@
+const Cafe = require('../models/Cafe');
+const Restaurant = require('../models/Restaurant');
+const Order = require('../models/Order');
+const Review = require('../models/Review');
+
+const formatCafe = (cafeDoc) => {
+  const obj = cafeDoc.toObject ? cafeDoc.toObject() : cafeDoc;
+  return {
+    ...obj,
+    id: obj.slugId || obj._id.toString(),
+    _id: obj._id.toString(),
+  };
+};
+
+const findCafeByParam = async (cafeId) => {
+  const conditions = [{ slugId: cafeId }];
+  if (/^[0-9a-fA-F]{24}$/.test(cafeId)) {
+    conditions.push({ _id: cafeId });
+  }
+  return Cafe.findOne({ $or: conditions });
+};
+
+const getOwnedCafe = (userId) => Cafe.findOne({ owner: userId, isActive: true });
+
+// Public / Student / Admin / Cafe catalog list
+const listAllCafes = async (req, res) => {
+  try {
+    const cafes = await Cafe.find({ isActive: true }).sort({ createdAt: 1 });
+    return res.json({ cafes: cafes.map(formatCafe) });
+  } catch (error) {
+    console.error('List cafes error:', error);
+    return res.status(500).json({ message: 'Could not load campus cafes.' });
+  }
+};
+
+const toggleCafeOnline = async (req, res) => {
+  try {
+    const cafe = await findCafeByParam(req.params.cafeId);
+    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    cafe.isOnline = !cafe.isOnline;
+    await cafe.save();
+    return res.json({ message: `${cafe.name} is now ${cafe.isOnline ? 'Online' : 'Offline'}.`, cafe: formatCafe(cafe) });
+  } catch (error) {
+    console.error('Toggle cafe online error:', error);
+    return res.status(500).json({ message: 'Could not update cafe online status.' });
+  }
+};
+
+const addMenuItem = async (req, res) => {
+  try {
+    const cafe = await findCafeByParam(req.params.cafeId);
+    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const newItem = {
+      id: `item-${Date.now()}`,
+      rating: 4.5,
+      ratingCount: 1,
+      inStock: true,
+      availableQty: 20,
+      variants: [],
+      addons: [],
+      ...req.body,
+    };
+    cafe.menu.unshift(newItem);
+    await cafe.save();
+    return res.status(201).json({ message: 'Menu item added.', item: newItem, cafe: formatCafe(cafe) });
+  } catch (error) {
+    console.error('Add menu item error:', error);
+    return res.status(400).json({ message: 'Could not add menu item.' });
+  }
+};
+
+const updateMenuItem = async (req, res) => {
+  try {
+    const cafe = await findCafeByParam(req.params.cafeId);
+    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const idx = cafe.menu.findIndex((m) => m.id === req.params.itemId);
+    if (idx === -1) return res.status(404).json({ message: 'Menu item not found.' });
+    cafe.menu[idx] = { ...(cafe.menu[idx].toObject ? cafe.menu[idx].toObject() : cafe.menu[idx]), ...req.body };
+    await cafe.save();
+    return res.json({ message: 'Menu item updated.', item: cafe.menu[idx], cafe: formatCafe(cafe) });
+  } catch (error) {
+    console.error('Update menu item error:', error);
+    return res.status(400).json({ message: 'Could not update menu item.' });
+  }
+};
+
+const deleteMenuItem = async (req, res) => {
+  try {
+    const cafe = await findCafeByParam(req.params.cafeId);
+    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    cafe.menu = cafe.menu.filter((m) => m.id !== req.params.itemId);
+    await cafe.save();
+    return res.json({ message: 'Menu item deleted.', cafe: formatCafe(cafe) });
+  } catch (error) {
+    console.error('Delete menu item error:', error);
+    return res.status(400).json({ message: 'Could not delete menu item.' });
+  }
+};
+
+const getCafeStats = async (req, res) => {
+  try {
+    const cafe = await findCafeByParam(req.params.cafeId);
+    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const cafeId = cafe.slugId || cafe._id.toString();
+
+    const [orders, reviews] = await Promise.all([
+      Order.find({ cafeId }).sort({ createdAt: -1 }),
+      Review.find({ cafeId }).sort({ createdAt: -1 }),
+    ]);
+
+    const currentOrders = orders.filter((o) =>
+      ['placed', 'accepted', 'preparing', 'ready', 'picked_up', 'on_the_way'].includes(o.status)
+    );
+    const pastOrders = orders.filter((o) => ['delivered', 'cancelled', 'rejected'].includes(o.status));
+    const now = new Date();
+    const ordersThisMonth = orders.filter((o) => {
+      const d = new Date(o.createdAt);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    });
+    const monthlyRevenue = ordersThisMonth
+      .filter((o) => !['cancelled', 'rejected'].includes(o.status))
+      .reduce((sum, o) => sum + (o.bill?.itemTotal || o.bill?.grandTotal || 0), 0);
+
+    const avgRating =
+      reviews.length > 0
+        ? Number((reviews.reduce((s, r) => s + Number(r.foodRating || 5), 0) / reviews.length).toFixed(1))
+        : cafe.rating;
+
+    return res.json({
+      cafe: formatCafe(cafe),
+      stats: {
+        currentOrdersCount: currentOrders.length,
+        pastOrdersCount: pastOrders.length,
+        ordersThisMonthCount: ordersThisMonth.length,
+        monthlyRevenue,
+        avgRating,
+        reviewsCount: reviews.length,
+      },
+    });
+  } catch (error) {
+    console.error('Get cafe stats error:', error);
+    return res.status(500).json({ message: 'Could not load cafe stats.' });
+  }
+};
+
+// Existing Person A Cafe Owner Profile & Restaurants endpoints
+const getCafeProfile = async (req, res) => {
+  try {
+    const cafe = await Cafe.findOne({ owner: req.user.id }).populate('owner', 'name email');
+    if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
+    return res.json({ cafe });
+  } catch (error) {
+    console.error('Get cafe profile error:', error);
+    return res.status(500).json({ message: 'Could not fetch cafe profile.' });
+  }
+};
+
+const updateCafeProfile = async (req, res) => {
+  try {
+    const allowed = ['name', 'description', 'phone', 'address'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = String(req.body[key]).trim();
+    }
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ message: 'No editable cafe fields were provided.' });
+    }
+    const cafe = await Cafe.findOneAndUpdate(
+      { owner: req.user.id },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+    if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
+    return res.json({ message: 'Cafe profile updated successfully.', cafe });
+  } catch (error) {
+    console.error('Update cafe profile error:', error);
+    return res.status(400).json({ message: 'Could not update cafe profile.' });
+  }
+};
+
+const listRestaurants = async (req, res) => {
+  try {
+    const cafe = await Cafe.findOne({ owner: req.user.id });
+    if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
+    const restaurants = await Restaurant.find({ cafe: cafe._id }).sort({ createdAt: -1 });
+    return res.json({ restaurants });
+  } catch (error) {
+    console.error('List restaurants error:', error);
+    return res.status(500).json({ message: 'Could not fetch restaurants.' });
+  }
+};
+
+const createRestaurant = async (req, res) => {
+  try {
+    const cafe = await getOwnedCafe(req.user.id);
+    if (!cafe) return res.status(404).json({ message: 'Active cafe profile not found.' });
+    const { name, description = '', cuisine = [], address = '', phone = '', openingHours = '' } = req.body;
+    if (!name?.trim()) return res.status(400).json({ message: 'Restaurant name is required.' });
+    const restaurant = await Restaurant.create({
+      cafe: cafe._id,
+      name: name.trim(),
+      description,
+      cuisine: Array.isArray(cuisine)
+        ? cuisine
+        : String(cuisine).split(',').map((v) => v.trim()).filter(Boolean),
+      address,
+      phone,
+      openingHours,
+    });
+    return res.status(201).json({ message: 'Restaurant added successfully.', restaurant });
+  } catch (error) {
+    console.error('Create restaurant error:', error);
+    return res.status(400).json({ message: 'Could not create restaurant. Check the submitted details.' });
+  }
+};
+
+const updateRestaurant = async (req, res) => {
+  try {
+    const cafe = await Cafe.findOne({ owner: req.user.id });
+    if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
+    const allowed = ['name', 'description', 'cuisine', 'address', 'phone', 'openingHours', 'isActive'];
+    const updates = {};
+    for (const key of allowed) if (req.body[key] !== undefined) updates[key] = req.body[key];
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ message: 'No restaurant fields were provided.' });
+    }
+    if (updates.name !== undefined) updates.name = String(updates.name).trim();
+    const restaurant = await Restaurant.findOneAndUpdate(
+      { _id: req.params.restaurantId, cafe: cafe._id },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+    if (!restaurant) return res.status(404).json({ message: 'Restaurant not found in your cafe account.' });
+    return res.json({ message: 'Restaurant updated successfully.', restaurant });
+  } catch (error) {
+    console.error('Update restaurant error:', error);
+    return res.status(400).json({ message: 'Could not update restaurant.' });
+  }
+};
+
+const deactivateRestaurant = async (req, res) => {
+  try {
+    const cafe = await Cafe.findOne({ owner: req.user.id });
+    if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
+    const restaurant = await Restaurant.findOneAndUpdate(
+      { _id: req.params.restaurantId, cafe: cafe._id },
+      { $set: { isActive: false } },
+      { new: true }
+    );
+    if (!restaurant) return res.status(404).json({ message: 'Restaurant not found in your cafe account.' });
+    return res.json({ message: 'Restaurant deactivated successfully.', restaurant });
+  } catch (error) {
+    console.error('Deactivate restaurant error:', error);
+    return res.status(400).json({ message: 'Could not deactivate restaurant.' });
+  }
+};
+
+module.exports = {
+  listAllCafes,
+  toggleCafeOnline,
+  addMenuItem,
+  updateMenuItem,
+  deleteMenuItem,
+  getCafeStats,
+  getCafeProfile,
+  updateCafeProfile,
+  listRestaurants,
+  createRestaurant,
+  updateRestaurant,
+  deactivateRestaurant,
+};

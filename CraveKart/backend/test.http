@@ -1,0 +1,117 @@
+@baseUrl = http://localhost:5000
+@token = PASTE_TOKEN_FROM_REGISTER_OR_LOGIN_RESPONSE
+
+### Health check
+GET {{baseUrl}}/api/health
+
+### Register a student (token is returned immediately)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test Student",
+  "email": "student.test@example.com",
+  "password": "StudentPass123",
+  "college": "MNNIT Allahabad",
+  "hostel": "Hostel 1",
+  "role": "student"
+}
+
+### Register a cafe owner (creates User + Cafe profile + returns token)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "admin",
+  "email": "admin@food.com",
+  "password": "admin123",
+  "college": "MNNIT Allahabad",
+  "role": "volunteer",
+  "cafeProfile": {
+    "name": "Campus Cafe",
+    "fssai": "12345678901234",
+    "phone": "9876543510",
+    "address": "MNNIT Campus"
+  }
+}
+
+### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@food.com",
+  "password": "student123"
+}
+
+### Get current user profile (Bearer token required)
+GET {{baseUrl}}/api/users/profile
+Authorization: Bearer {{token}}
+
+### Update user profile
+PATCH {{baseUrl}}/api/users/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Updated Student Name",
+  "hostel": "New Hostel"
+}
+
+### Update user preferences
+PATCH {{baseUrl}}/api/users/preferences
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "budget": 150,
+  "foodType": "veg",
+  "favouriteMood": "spicy"
+}
+
+### Get cafe profile (use cafe owner's token)
+GET {{baseUrl}}/api/cafes/profile
+Authorization: Bearer {{token}}
+
+### Update cafe profile (use cafe owner's token)
+PUT {{baseUrl}}/api/cafes/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "description": "Fresh food made on campus",
+  "phone": "9876543210",
+  "address": "MNNIT Allahabad"
+}
+
+### Add restaurant (use cafe owner's token)
+POST {{baseUrl}}/api/cafes/restaurants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Campus Maggi Point",
+  "description": "Quick snacks and meals",
+  "cuisine": ["Indian", "Fast Food"],
+  "address": "Student Activity Centre",
+  "phone": "9876543210",
+  "openingHours": "10:00 AM - 10:00 PM"
+}
+
+### List restaurants belonging to this cafe owner
+GET {{baseUrl}}/api/cafes/restaurants
+Authorization: Bearer {{token}}
+
+### Update a restaurant (replace RESTAURANT_ID with the returned id)
+PATCH {{baseUrl}}/api/cafes/restaurants/RESTAURANT_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Updated Campus Maggi Point",
+  "isActive": true
+}
+
+### Deactivate a restaurant (soft delete; replace RESTAURANT_ID)
+DELETE {{baseUrl}}/api/cafes/restaurants/RESTAURANT_ID
+Authorization: Bearer {{token}}
