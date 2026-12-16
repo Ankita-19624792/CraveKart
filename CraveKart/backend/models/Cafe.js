@@ -13,6 +13,16 @@ const menuItemSchema = new mongoose.Schema({
   availableQty: { type: Number, default: 25 },
   description: { type: String, default: '' },
   image: { type: String, default: '' },
+  moodTags: { type: [String], default: [] },
+  flavourTags: { type: [String], default: [] },
+  cuisine: { type: String, default: '' },
+  spiceLevel: { type: Number, default: 1 },
+  sweetnessLevel: { type: Number, default: 1 },
+  portionSize: { type: String, default: '' },
+  calories: { type: Number, default: null },
+  allergens: { type: String, default: '' },
+  recommendedScore: { type: Number, default: 0 },
+  clusterId: { type: String, default: 'general' },
   variants: { type: Array, default: [] },
   addons: { type: Array, default: [] }
 }, { _id: false });

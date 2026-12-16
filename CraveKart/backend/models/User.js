@@ -17,6 +17,9 @@ const userSchema = new mongoose.Schema({
   // Admin / Cafe helper fields
   designation: { type: String, trim: true, default: '' },
   cafeSlugId: { type: String, trim: true, default: '' },
+  // Loyalty & Hybe Points
+  hybePoints: { type: Number, default: 0, min: 0 },
+  completedOrdersCount: { type: Number, default: 0, min: 0 },
   preferences: {
     budget: { type: Number, min: 0, default: null },
     foodType: { type: String, enum: ['veg', 'non-veg', 'both', ''], default: '' },

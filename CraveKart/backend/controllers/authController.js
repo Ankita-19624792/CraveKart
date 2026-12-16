@@ -25,6 +25,8 @@ const publicUser = (user, cafe = null) => ({
   cafeId: cafe ? (cafe.slugId || cafe._id.toString()) : (user.cafeSlugId || ''),
   cafeName: cafe ? cafe.name : '',
   fssai: cafe ? cafe.fssai : '',
+  hybePoints: user.hybePoints ?? 0,
+  completedOrdersCount: user.completedOrdersCount ?? 0,
   preferences: user.preferences,
 });
 

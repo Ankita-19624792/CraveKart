@@ -47,10 +47,12 @@ const initSocket = (httpServer) => {
   });
 
   ioInstance.on('connection', (socket) => {
-    socket.on('join:resale', () => {
+    const joinResaleRoom = () => {
       socket.join('campus_resale');
       socket.emit('joined', { room: 'campus_resale' });
-    });
+    };
+    socket.on('join:resale', joinResaleRoom);
+    socket.on('join_resale_feed', joinResaleRoom);
 
     socket.on('join:order', async ({ orderId } = {}) => {
       try {

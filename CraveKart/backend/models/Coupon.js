@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const couponSchema = new mongoose.Schema({
   code: { type: String, required: true, unique: true, uppercase: true, trim: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  discountType: { type: String, enum: ['flat', 'percent'], default: 'flat' },
   discountAmount: { type: Number, default: 100 },
   minOrderAmount: { type: Number, default: 150 },
   isUsed: { type: Boolean, default: false },

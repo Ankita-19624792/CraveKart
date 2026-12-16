@@ -1,33 +1,71 @@
 const Cafe = require('../models/Cafe');
+const Order = require('../models/Order');
+const { getIO } = require('../socket');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const generateOrderId = () => `CK-${Math.floor(100000 + Math.random() * 900000)}`;
+const generateOtp = () => String(Math.floor(1000 + Math.random() * 9000));
+
+const findCafeByIdentifier = async (cafeId) => {
+  const clean = String(cafeId || '').trim();
+  const conditions = [{ slugId: clean }];
+  if (/^[0-9a-fA-F]{24}$/.test(clean)) {
+    conditions.push({ _id: clean });
+  }
+  return Cafe.findOne({ $or: conditions, isActive: true });
+};
 
 const searchFoods = async (req, res) => {
   try {
-    const { q, mood, veg, maxPrice, cafeId, sort = 'recommended' } = req.query;
+    const {
+      q,
+      search,
+      mood,
+      veg,
+      isVeg,
+      maxPrice,
+      minPrice,
+      minRating,
+      category,
+      clusterId,
+      cafeId,
+      sort,
+      sortBy,
+    } = req.query;
 
     const cafeFilter = { isActive: true };
     if (cafeId) cafeFilter.slugId = String(cafeId).trim();
 
     const cafes = await Cafe.find(cafeFilter).select('slugId name location rating deliveryTime menu');
 
-    const safeQuery = q ? new RegExp(escapeRegex(String(q).trim()), 'i') : null;
+    const queryText = q !== undefined ? q : search;
+    const safeQuery = queryText ? new RegExp(escapeRegex(String(queryText).trim()), 'i') : null;
+    const safeCategory = category ? new RegExp(escapeRegex(String(category).trim()), 'i') : null;
     const moodList = mood
       ? String(mood).split(',').map((m) => m.trim().toLowerCase()).filter(Boolean)
       : [];
+    const vegFilter = veg !== undefined ? veg : isVeg;
     const maxPriceNum = maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : null;
+    const minPriceNum = minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
+    const minRatingNum = minRating !== undefined && minRating !== '' ? Number(minRating) : null;
+    const activeSort = sort || sortBy || 'recommended';
 
-    let results = [];
+    const results = [];
 
     for (const cafe of cafes) {
       for (const item of cafe.menu || []) {
         if (!item.inStock) continue;
-        if (veg === 'true' && !item.isVeg) continue;
+        if (vegFilter === 'true' && !item.isVeg) continue;
+        if (vegFilter === 'false' && item.isVeg) continue;
         if (maxPriceNum !== null && !Number.isNaN(maxPriceNum) && item.price > maxPriceNum) continue;
+        if (minPriceNum !== null && !Number.isNaN(minPriceNum) && item.price < minPriceNum) continue;
+        if (minRatingNum !== null && !Number.isNaN(minRatingNum) && (item.rating || 0) < minRatingNum) continue;
+        if (clusterId !== undefined && clusterId !== '' && String(item.clusterId) !== String(clusterId)) continue;
+        if (safeCategory && !safeCategory.test(item.category || '')) continue;
 
         if (moodList.length > 0) {
           const itemMoods = (item.moodTags || []).map((t) => String(t).toLowerCase());
-          const hasMood = moodList.some((m) => itemMoods.includes(m));
+          const hasMood = moodList.some((m) => itemMoods.some((t) => t.includes(m)));
           if (!hasMood) continue;
         }
 
@@ -36,7 +74,8 @@ const searchFoods = async (req, res) => {
           const matchesCat = safeQuery.test(item.category || '');
           const matchesDesc = safeQuery.test(item.description || '');
           const matchesCafe = safeQuery.test(cafe.name || '');
-          if (!matchesName && !matchesCat && !matchesDesc && !matchesCafe) continue;
+          const matchesMood = (item.moodTags || []).some((t) => safeQuery.test(t));
+          if (!matchesName && !matchesCat && !matchesDesc && !matchesCafe && !matchesMood) continue;
         }
 
         results.push({
@@ -44,16 +83,16 @@ const searchFoods = async (req, res) => {
           cafeId: cafe.slugId || cafe._id.toString(),
           cafeName: cafe.name,
           cafeLocation: cafe.location,
-          deliveryTime: cafe.deliveryTime
+          deliveryTime: cafe.deliveryTime,
         });
       }
     }
 
-    if (sort === 'price_asc') {
+    if (activeSort === 'price_asc') {
       results.sort((a, b) => a.price - b.price);
-    } else if (sort === 'price_desc') {
+    } else if (activeSort === 'price_desc') {
       results.sort((a, b) => b.price - a.price);
-    } else if (sort === 'rating') {
+    } else if (activeSort === 'rating') {
       results.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     } else {
       results.sort((a, b) => (b.recommendedScore || 0) - (a.recommendedScore || 0));
@@ -68,7 +107,8 @@ const searchFoods = async (req, res) => {
 
 const getMysteryBags = async (req, res) => {
   try {
-    const { veg, budget } = req.query;
+    const { veg, isVegOnly, budget } = req.query;
+    const vegOnly = veg === 'true' || isVegOnly === 'true';
     const maxBudget = budget ? Number(budget) : null;
 
     const cafes = await Cafe.find({ isActive: true, isOnline: true }).select(
@@ -80,7 +120,7 @@ const getMysteryBags = async (req, res) => {
     for (const cafe of cafes) {
       const eligible = (cafe.menu || []).filter((item) => {
         if (!item.inStock) return false;
-        if (veg === 'true' && !item.isVeg) return false;
+        if (vegOnly && !item.isVeg) return false;
         return true;
       });
 
@@ -106,13 +146,6 @@ const getMysteryBags = async (req, res) => {
         mysteryPrice,
         discountPercent: 40,
         hint: `2 surprise ${pair.every((it) => it.isVeg) ? 'veg' : 'chef-special'} items from ${cafe.name}`,
-        secretItems: pair.map((it) => ({
-          id: it.id,
-          name: it.name,
-          category: it.category,
-          price: it.price,
-          isVeg: it.isVeg
-        }))
       });
     }
 
@@ -123,4 +156,89 @@ const getMysteryBags = async (req, res) => {
   }
 };
 
-module.exports = { searchFoods, getMysteryBags };
+const claimMysteryBag = async (req, res) => {
+  try {
+    const { cafeId, veg, isVegOnly, address, deliveryAddress, paymentMethod } = req.body;
+    if (!cafeId) {
+      return res.status(400).json({ message: 'cafeId is required to claim a mystery bag.' });
+    }
+
+    const cafe = await findCafeByIdentifier(cafeId);
+    if (!cafe || !cafe.isOnline) {
+      return res.status(404).json({ message: 'Cafe not found or currently offline.' });
+    }
+
+    const vegOnly = veg === true || veg === 'true' || isVegOnly === true;
+    const eligible = (cafe.menu || []).filter((item) => {
+      if (!item.inStock) return false;
+      if (vegOnly && !item.isVeg) return false;
+      return true;
+    });
+
+    if (eligible.length < 2) {
+      return res.status(400).json({ message: 'Not enough items available for a mystery bag.' });
+    }
+
+    const pair = [...eligible].sort(() => 0.5 - Math.random()).slice(0, 2);
+    const originalTotal = pair.reduce((sum, it) => sum + Number(it.price || 0), 0);
+    const mysteryPrice = Math.max(15, Math.round(originalTotal * 0.6));
+    const discount = Math.max(0, originalTotal - mysteryPrice);
+    const deliveryFee = 10;
+    const grandTotal = mysteryPrice + deliveryFee;
+
+    const resolvedCafeId = cafe.slugId || cafe._id.toString();
+    const order = await Order.create({
+      id: generateOrderId(),
+      cafeId: resolvedCafeId,
+      cafeName: cafe.name,
+      cafeLocation: cafe.location || '',
+      studentId: req.user.id,
+      studentName: req.body?.studentName || req.user.name,
+      studentPhone: req.body?.studentPhone || '',
+      address: address || deliveryAddress || {},
+      items: pair.map((it) => ({
+        id: it.id,
+        name: it.name,
+        price: it.price,
+        quantity: 1,
+        isVeg: it.isVeg,
+      })),
+      bill: {
+        itemTotal: mysteryPrice,
+        deliveryFee,
+        platformFee: 0,
+        taxes: 0,
+        discount,
+        grandTotal,
+      },
+      paymentMethod: paymentMethod || 'UPI',
+      status: 'placed',
+      prepMinutes: cafe.deliveryTime || 15,
+      deliveryOtp: generateOtp(),
+      hybePointsEarned: 0,
+      loyaltyRewarded: false,
+      isMysteryBox: true,
+    });
+
+    const io = getIO();
+    if (io) {
+      io.to(`cafe_${resolvedCafeId}`).emit('order:new', { order });
+    }
+
+    const maskedOrder = order.toObject();
+    maskedOrder.items = maskedOrder.items.map((_, idx) => ({
+      name: `Mystery Item #${idx + 1} (Reveals on Delivery!)`,
+      quantity: 1,
+    }));
+
+    return res.status(201).json({
+      message: 'Mystery bag claimed! Items will reveal on delivery.',
+      order: maskedOrder,
+    });
+  } catch (error) {
+    console.error('Claim mystery bag error:', error);
+    return res.status(400).json({ message: 'Could not claim mystery bag.' });
+  }
+};
+
+module.exports = { searchFoods, getMysteryBags, claimMysteryBag };

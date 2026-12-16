@@ -1,8 +1,10 @@
 require('dotenv').config();
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const { seedDatabaseIfEmpty } = require('./config/seedData');
+const { initSocket } = require('./socket');
 
 const app = express();
 app.use(
@@ -23,6 +25,9 @@ app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/reviews', require('./routes/reviewRoutes'));
 app.use('/api/volunteers', require('./routes/volunteerRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/discover', require('./routes/discoverRoutes'));
+app.use('/api/resale', require('./routes/resaleRoutes'));
+app.use('/api/loyalty', require('./routes/loyaltyRoutes'));
 
 app.use((req, res) => res.status(404).json({ message: 'API route not found.' }));
 app.use((error, req, res, next) => {
@@ -37,8 +42,14 @@ const startServer = async () => {
   }
   await connectDB();
   await seedDatabaseIfEmpty();
+
+  const httpServer = http.createServer(app);
+  const io = initSocket(httpServer);
+  app.set('io', io);
+
   const port = process.env.PORT || 5000;
-  app.listen(port, () => console.log(`CraveKart API running on http://localhost:${port}`));
+  httpServer.listen(port, () => console.log(`CraveKart API running on http://localhost:${port}`));
+  return httpServer;
 };
 
 if (require.main === module) {

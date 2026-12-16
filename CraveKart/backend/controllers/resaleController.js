@@ -6,6 +6,53 @@ const { getIO } = require('../socket');
 const generateOrderId = () => `CK-${Math.floor(100000 + Math.random() * 900000)}`;
 const generateOtp = () => String(Math.floor(1000 + Math.random() * 9000));
 
+const createResaleFromCancelledOrder = async (order, io = getIO(), options = {}) => {
+  if (!order) return null;
+
+  const existing = await ResaleListing.findOne({ sourceOrderId: order.id });
+  if (existing) {
+    return {
+      listing: existing,
+      pricing: calculateDynamicResalePrice(existing),
+    };
+  }
+
+  const freshnessMinutes = options.freshnessMinutes || 30;
+  const perishabilityScore = options.perishabilityScore ?? 0.6;
+  const computedItemSum = (order.items || []).reduce(
+    (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || it.qty || 1),
+    0
+  );
+  const basePrice = Math.max(
+    1,
+    Math.round(order.bill?.itemTotal || order.bill?.grandTotal || computedItemSum || 50)
+  );
+
+  const listedAt = new Date();
+  const expiresAt = new Date(listedAt.getTime() + freshnessMinutes * 60 * 1000);
+
+  const listing = await ResaleListing.create({
+    sourceOrderId: order.id,
+    cafeId: order.cafeId,
+    cafeName: order.cafeName,
+    cafeLocation: order.cafeLocation || '',
+    originalStudentId: order.studentId,
+    items: order.items || [],
+    basePrice,
+    perishabilityScore,
+    listedAt,
+    expiresAt,
+  });
+
+  const pricing = calculateDynamicResalePrice(listing);
+
+  if (io) {
+    io.to('campus_resale').emit('resale:new', { listing, pricing });
+  }
+
+  return { listing, pricing };
+};
+
 const listResaleMeals = async (req, res) => {
   try {
     const now = new Date();
@@ -16,21 +63,24 @@ const listResaleMeals = async (req, res) => {
 
     const activeCount = await ResaleListing.countDocuments({
       status: 'available',
-      expiresAt: { $gt: now }
+      expiresAt: { $gt: now },
     });
-    const nearbyDemand = Math.min(1, activeCount / 10);
+    const nearbyDemand =
+      req.query.demand !== undefined && !Number.isNaN(Number(req.query.demand))
+        ? Number(req.query.demand)
+        : Math.min(1, activeCount / 10);
 
     const listings = await ResaleListing.find({
       status: 'available',
-      expiresAt: { $gt: now }
+      expiresAt: { $gt: now },
     }).sort({ expiresAt: 1 });
 
     const enriched = listings.map((item) => ({
       ...item.toObject(),
-      pricing: calculateDynamicResalePrice(item, nearbyDemand)
+      pricing: calculateDynamicResalePrice(item, nearbyDemand),
     }));
 
-    return res.json({ listings: enriched });
+    return res.json({ count: enriched.length, listings: enriched });
   } catch (error) {
     console.error('List resale error:', error);
     return res.status(500).json({ message: 'Could not fetch campus resale meals.' });
@@ -41,18 +91,22 @@ const claimResaleMeal = async (req, res) => {
   try {
     const { listingId } = req.params;
     const now = new Date();
+    const nearbyDemand =
+      req.body?.demand !== undefined && !Number.isNaN(Number(req.body.demand))
+        ? Number(req.body.demand)
+        : 0.5;
 
     const listing = await ResaleListing.findOneAndUpdate(
       {
         _id: listingId,
         status: 'available',
-        expiresAt: { $gt: now }
+        expiresAt: { $gt: now },
       },
       {
         $set: {
           status: 'claimed',
-          claimedBy: req.user.id
-        }
+          claimedBy: req.user.id,
+        },
       },
       { new: true }
     );
@@ -61,7 +115,7 @@ const claimResaleMeal = async (req, res) => {
       return res.status(409).json({ message: 'Sorry, this resale meal was already claimed or expired.' });
     }
 
-    const pricing = calculateDynamicResalePrice(listing);
+    const pricing = calculateDynamicResalePrice(listing, nearbyDemand);
     const newOrderId = generateOrderId();
 
     const order = await Order.create({
@@ -72,21 +126,23 @@ const claimResaleMeal = async (req, res) => {
       studentId: req.user.id,
       studentName: req.body?.studentName || req.user.name,
       studentPhone: req.body?.studentPhone || '',
-      address: req.body?.address || {},
+      address: req.body?.address || req.body?.deliveryAddress || {},
       items: listing.items,
       bill: {
         itemTotal: pricing.resalePrice,
         deliveryFee: 0,
         platformFee: 0,
         taxes: 0,
-        discount: pricing.basePrice - pricing.resalePrice,
-        grandTotal: pricing.resalePrice
+        discount: Math.max(0, pricing.basePrice - pricing.resalePrice),
+        grandTotal: pricing.resalePrice,
       },
       paymentMethod: req.body?.paymentMethod || 'UPI',
       status: 'preparing',
       prepMinutes: 10,
       deliveryOtp: generateOtp(),
-      resaleSourceId: listing._id
+      hybePointsEarned: 0,
+      loyaltyRewarded: false,
+      resaleSourceId: listing._id,
     });
 
     listing.claimedOrderId = order.id;
@@ -96,7 +152,7 @@ const claimResaleMeal = async (req, res) => {
     if (io) {
       io.to('campus_resale').emit('resale:claimed', {
         listingId: listing._id.toString(),
-        claimedBy: req.user.id
+        claimedBy: req.user.id,
       });
       io.to(`cafe_${listing.cafeId}`).emit('order:new', { order });
     }
@@ -105,7 +161,7 @@ const claimResaleMeal = async (req, res) => {
       message: `Resale meal claimed at ${pricing.discountPercent}% off!`,
       listing,
       pricing,
-      order
+      order,
     });
   } catch (error) {
     console.error('Claim resale error:', error);
@@ -113,4 +169,8 @@ const claimResaleMeal = async (req, res) => {
   }
 };
 
-module.exports = { listResaleMeals, claimResaleMeal };
+module.exports = {
+  createResaleFromCancelledOrder,
+  listResaleMeals,
+  claimResaleMeal,
+};
