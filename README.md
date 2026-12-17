@@ -228,7 +228,7 @@ Ensure that the following tools are installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/Ankita-19624792/CraveKart.git
 ```
 
 Navigate to the project directory:
