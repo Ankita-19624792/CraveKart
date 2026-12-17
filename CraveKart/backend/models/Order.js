@@ -2,8 +2,6 @@ const mongoose = require('mongoose');
 
 const orderSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true, index: true },
-  batchId: { type: String, default: null },
-  batchOrderIds: [{ type: String }],
   cafeId: { type: String, required: true, index: true },
   cafeName: { type: String, required: true },
   cafeLocation: { type: String, default: '' },
