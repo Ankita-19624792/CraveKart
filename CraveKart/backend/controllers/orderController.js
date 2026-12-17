@@ -80,6 +80,12 @@ const createOrders = async (req, res) => {
     if (!entries.length) {
       return res.status(400).json({ message: 'Order payload is required.' });
     }
+    const distinctCafes = new Set(entries.map((e) => e.cafeId).filter(Boolean));
+    if (entries.length > 1 || distinctCafes.size > 1) {
+      return res.status(400).json({
+        message: 'Single-cafe orders only: you can only order from one cafe at a time.',
+      });
+    }
 
     const couponCode = payload.couponCode || entries.find((e) => e.couponCode)?.couponCode || null;
     const requestedPoints = Number(
@@ -180,8 +186,6 @@ const createOrders = async (req, res) => {
 
       return {
         id: entry.id || generateOrderId(),
-        batchId: entry.batchId || null,
-        batchOrderIds: entry.batchOrderIds || [],
         cafeId: entry.cafeId,
         cafeName: entry.cafeName,
         cafeLocation: entry.cafeLocation || '',
@@ -219,10 +223,7 @@ const createOrders = async (req, res) => {
       });
       await HybeTransaction.create({
         userId: req.user.id,
-        title:
-          created.length > 1
-            ? `Redeemed on Multi-Cafe Order (${created.length} cafes)`
-            : `Redeemed on Order #${created[0].id}`,
+        title: `Redeemed on Order #${created[0].id}`,
         points: -loyaltyCheck.pointsUsed,
         type: 'spent',
         orderId: created[0].id,
