@@ -9,7 +9,11 @@
     "seed:mnnit": "node scripts/seedMnnit.js",
     "check": "node --check server.js && node --check socket.js && node --check controllers/authController.js && node --check controllers/userController.js && node --check controllers/cafeController.js && node --check controllers/orderController.js && node --check controllers/discoverController.js && node --check controllers/resaleController.js && node --check controllers/loyaltyController.js && node --check services/loyaltyService.js && node --check utils/resalePricing.js && node --check scripts/seedMnnit.js"
   },
-  "keywords": ["cravekart", "express", "mongodb"],
+  "keywords": [
+    "cravekart",
+    "express",
+    "mongodb"
+  ],
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

@@ -3,6 +3,36 @@ const User = require('../models/User');
 const Cafe = require('../models/Cafe');
 const Order = require('../models/Order');
 const Review = require('../models/Review');
+const HybeTransaction = require('../models/HybeTransaction');
+const ResaleListing = require('../models/ResaleListing');
+
+function inferMoodAndFlavourTags(item, cafe) {
+  const txt = `${item.name || ''} ${item.category || ''} ${item.description || ''} ${(cafe?.cuisines || []).join(' ')}`.toLowerCase();
+  const flavours = [];
+  if (/(spicy|peri|chilli|tikka|dum|podi|schezwan|masala|tandoori|nashville)/.test(txt)) {
+    flavours.push('spicy');
+  }
+  if (/(gulab|jamun|chocolate|brownie|shake|sweet|ice cream|dessert|coffee|chai)/.test(txt)) {
+    flavours.push('sweet');
+  }
+  if (/(pizza|burger|sandwich|fries|cheese|continental)/.test(txt)) {
+    flavours.push('continental');
+  }
+  if (flavours.length === 0 || /(biryani|dosa|idli|thali|paratha|roll|momo|noodle|maggi)/.test(txt)) {
+    flavours.push('savoury');
+  }
+  const moods = [];
+  if (flavours.includes('spicy')) moods.push('stressed', 'excited', 'bored');
+  if (flavours.includes('sweet')) moods.push('happy', 'sad', 'tired');
+  if (flavours.includes('continental')) moods.push('happy', 'excited', 'bored');
+  if (flavours.includes('savoury')) moods.push('sad', 'tired', 'happy', 'stressed');
+  if (/(coffee|chai|maggi)/.test(txt)) moods.push('tired', 'stressed');
+  if (/(biryani|pizza|thali)/.test(txt)) moods.push('happy', 'excited');
+  return {
+    flavourTags: [...new Set(flavours)],
+    moodTags: [...new Set([...moods, ...flavours])],
+  };
+}
 
 const SEED_CAFES = [
   {
@@ -632,17 +662,28 @@ async function seedDatabaseIfEmpty() {
     userByEmail[spec.email] = existing;
   }
 
-  // 2. Ensure cafes exist
+  // 2. Ensure cafes exist (and backfill moodTags/flavourTags for Discover)
   const cafeOwner = userByEmail['biryaniblues@iitcampus.ac.in'];
   for (const c of SEED_CAFES) {
+    const taggedMenu = (c.menu || []).map((m) => ({
+      ...m,
+      ...inferMoodAndFlavourTags(m, c),
+    }));
     const exists = await Cafe.findOne({ slugId: c.slugId });
     if (!exists) {
-      const payload = { ...c };
+      const payload = { ...c, menu: taggedMenu };
       if (c.slugId === 'cafe-1' && cafeOwner) {
         const ownerHasCafe = await Cafe.findOne({ owner: cafeOwner._id });
         if (!ownerHasCafe) payload.owner = cafeOwner._id;
       }
       await Cafe.create(payload);
+    } else if (exists.menu?.some((m) => !m.moodTags || m.moodTags.length === 0)) {
+      exists.menu = (exists.menu || []).map((m) => {
+        const obj = m.toObject ? m.toObject() : m;
+        if (obj.moodTags && obj.moodTags.length > 0) return obj;
+        return { ...obj, ...inferMoodAndFlavourTags(obj, exists) };
+      });
+      await exists.save();
     }
   }
 
@@ -1011,6 +1052,119 @@ async function seedDatabaseIfEmpty() {
         verificationStatus: 'verified',
         helpfulCount: 11,
         createdAt: new Date(now - 86400000 * 6),
+      },
+    ]);
+  }
+
+  // 5. Ensure demo student has initial Hybe Points & transactions
+  const stu = userByEmail['aarav.sharma@iitcampus.ac.in'];
+  if (stu) {
+    const txCount = await HybeTransaction.countDocuments({ userId: stu._id });
+    if (txCount === 0) {
+      if (!stu.hybePoints) {
+        stu.hybePoints = 85;
+        stu.completedOrdersCount = stu.completedOrdersCount || 3;
+        await stu.save();
+      }
+      const now = Date.now();
+      await HybeTransaction.insertMany([
+        {
+          userId: stu._id,
+          title: 'Welcome Campus Bonus',
+          points: 60,
+          type: 'earned',
+          createdAt: new Date(now - 86400000 * 7),
+        },
+        {
+          userId: stu._id,
+          title: 'Verified Photo Review Bonus',
+          points: 25,
+          type: 'earned',
+          createdAt: new Date(now - 86400000 * 3),
+        },
+        {
+          userId: stu._id,
+          title: 'Order #CK-942180 Reward',
+          points: 20,
+          type: 'earned',
+          orderId: 'CK-942180',
+          createdAt: new Date(now - 86400000 * 2),
+        },
+        {
+          userId: stu._id,
+          title: 'Redeemed on Order #CK-910034',
+          points: -20,
+          type: 'spent',
+          orderId: 'CK-910034',
+          createdAt: new Date(now - 86400000 * 1),
+        },
+      ]);
+    }
+  }
+
+  // 6. Seed active Resale Listings if none exist
+  const availableResaleCount = await ResaleListing.countDocuments({
+    status: 'available',
+    expiresAt: { $gt: new Date() },
+  });
+  if (availableResaleCount === 0 && stu) {
+    const now = Date.now();
+    await ResaleListing.deleteMany({ sourceOrderId: { $in: ['CK-938110', 'CK-938055'] } });
+    await ResaleListing.insertMany([
+      {
+        sourceOrderId: 'CK-938110',
+        cafeId: 'cafe-3',
+        cafeName: 'Wok & Momo Corner',
+        cafeLocation: "Auntie's Kitchen",
+        originalStudentId: stu._id.toString(),
+        basePrice: 234,
+        perishabilityScore: 0.75,
+        status: 'available',
+        listedAt: new Date(now - 60000 * 6),
+        expiresAt: new Date(now + 60000 * 35),
+        items: [
+          {
+            itemId: 'item-301',
+            name: 'Tandoori Kurkure Veg Momos (8 Pcs)',
+            isVeg: true,
+            quantity: 1,
+            price: 119,
+            unitPrice: 119,
+            image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=400&q=80',
+          },
+          {
+            itemId: 'item-303',
+            name: 'Street Style Hakka Noodles',
+            isVeg: true,
+            quantity: 1,
+            price: 115,
+            unitPrice: 115,
+            image: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=400&q=80',
+          },
+        ],
+      },
+      {
+        sourceOrderId: 'CK-938055',
+        cafeId: 'cafe-5',
+        cafeName: 'The Night Owl Pizza & Burgers',
+        cafeLocation: 'Sports Complex Lane',
+        originalStudentId: stu._id.toString(),
+        basePrice: 199,
+        perishabilityScore: 0.6,
+        status: 'available',
+        listedAt: new Date(now - 60000 * 4),
+        expiresAt: new Date(now + 60000 * 28),
+        items: [
+          {
+            itemId: 'item-501',
+            name: 'Double Loaded Farmhouse Pizza',
+            isVeg: true,
+            quantity: 1,
+            price: 199,
+            unitPrice: 199,
+            image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80',
+          },
+        ],
       },
     ]);
   }

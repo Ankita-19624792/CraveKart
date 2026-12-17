@@ -178,7 +178,7 @@ const login = async (req, res) => {
 
 const demoLogin = async (req, res) => {
   try {
-    const { role = 'student', cafeId } = req.body;
+    const { role = 'student' } = req.body;
     const email = DEMO_EMAIL_BY_ROLE[role];
     if (!email) {
       return res.status(400).json({ message: 'Unsupported demo role.' });
@@ -190,9 +190,9 @@ const demoLogin = async (req, res) => {
 
     let cafe = null;
     if (user.role === 'cafe_owner') {
-      cafe = cafeId
-        ? await Cafe.findOne({ $or: [{ slugId: cafeId }, ...(cafeId.match(/^[0-9a-fA-F]{24}$/) ? [{ _id: cafeId }] : [])] })
-        : await Cafe.findOne({ $or: [{ owner: user._id }, { slugId: user.cafeSlugId || 'cafe-1' }] });
+      cafe = await Cafe.findOne({
+        $or: [{ owner: user._id }, { slugId: user.cafeSlugId || 'cafe-1' }],
+      });
     }
 
     const token = generateToken(user);

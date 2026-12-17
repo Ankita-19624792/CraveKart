@@ -64,8 +64,16 @@ const searchFoods = async (req, res) => {
         if (safeCategory && !safeCategory.test(item.category || '')) continue;
 
         if (moodList.length > 0) {
-          const itemMoods = (item.moodTags || []).map((t) => String(t).toLowerCase());
-          const hasMood = moodList.some((m) => itemMoods.some((t) => t.includes(m)));
+          const fallbackTags = `${item.name || ''} ${item.category || ''} ${item.description || ''}`.toLowerCase();
+          const itemMoods = [
+            ...(item.moodTags || []).map((t) => String(t).toLowerCase()),
+            ...(item.flavourTags || []).map((t) => String(t).toLowerCase()),
+          ];
+          const hasMood = moodList.some(
+            (m) =>
+              itemMoods.some((t) => t.includes(m)) ||
+              (itemMoods.length === 0 && fallbackTags.includes(m))
+          );
           if (!hasMood) continue;
         }
 
@@ -75,7 +83,8 @@ const searchFoods = async (req, res) => {
           const matchesDesc = safeQuery.test(item.description || '');
           const matchesCafe = safeQuery.test(cafe.name || '');
           const matchesMood = (item.moodTags || []).some((t) => safeQuery.test(t));
-          if (!matchesName && !matchesCat && !matchesDesc && !matchesCafe && !matchesMood) continue;
+          const matchesFlavour = (item.flavourTags || []).some((t) => safeQuery.test(t));
+          if (!matchesName && !matchesCat && !matchesDesc && !matchesCafe && !matchesMood && !matchesFlavour) continue;
         }
 
         results.push({

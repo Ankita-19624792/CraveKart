@@ -47,6 +47,17 @@ const initSocket = (httpServer) => {
   });
 
   ioInstance.on('connection', (socket) => {
+    socket.join(`user_${socket.user.id}`);
+    if (socket.user.role === 'admin') {
+      socket.join('admin_room');
+    }
+    if (socket.user.role === 'volunteer') {
+      socket.join('volunteers_room');
+    }
+    if (socket.user.role === 'cafe_owner' && socket.user.cafeSlugId) {
+      socket.join(`cafe_${socket.user.cafeSlugId}`);
+    }
+
     const joinResaleRoom = () => {
       socket.join('campus_resale');
       socket.emit('joined', { room: 'campus_resale' });

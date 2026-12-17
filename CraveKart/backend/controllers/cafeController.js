@@ -20,6 +20,17 @@ const findCafeByParam = async (cafeId) => {
   return Cafe.findOne({ $or: conditions });
 };
 
+const assertCafeAccess = (cafe, reqUser) => {
+  if (!cafe) return { ok: false, status: 404, message: 'Cafe not found.' };
+  if (reqUser.role === 'admin') return { ok: true };
+  if (cafe.owner && cafe.owner.toString() === reqUser.id) return { ok: true };
+  return {
+    ok: false,
+    status: 403,
+    message: 'You are not authorized to manage this cafe.',
+  };
+};
+
 const getOwnedCafe = (userId) => Cafe.findOne({ owner: userId, isActive: true });
 
 // Public / Student / Admin / Cafe catalog list
@@ -36,10 +47,15 @@ const listAllCafes = async (req, res) => {
 const toggleCafeOnline = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
-    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const access = assertCafeAccess(cafe, req.user);
+    if (!access.ok) return res.status(access.status).json({ message: access.message });
+
     cafe.isOnline = !cafe.isOnline;
     await cafe.save();
-    return res.json({ message: `${cafe.name} is now ${cafe.isOnline ? 'Online' : 'Offline'}.`, cafe: formatCafe(cafe) });
+    return res.json({
+      message: `${cafe.name} is now ${cafe.isOnline ? 'Online' : 'Offline'}.`,
+      cafe: formatCafe(cafe),
+    });
   } catch (error) {
     console.error('Toggle cafe online error:', error);
     return res.status(500).json({ message: 'Could not update cafe online status.' });
@@ -49,7 +65,9 @@ const toggleCafeOnline = async (req, res) => {
 const addMenuItem = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
-    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const access = assertCafeAccess(cafe, req.user);
+    if (!access.ok) return res.status(access.status).json({ message: access.message });
+
     const newItem = {
       id: `item-${Date.now()}`,
       rating: 4.5,
@@ -72,10 +90,15 @@ const addMenuItem = async (req, res) => {
 const updateMenuItem = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
-    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const access = assertCafeAccess(cafe, req.user);
+    if (!access.ok) return res.status(access.status).json({ message: access.message });
+
     const idx = cafe.menu.findIndex((m) => m.id === req.params.itemId);
     if (idx === -1) return res.status(404).json({ message: 'Menu item not found.' });
-    cafe.menu[idx] = { ...(cafe.menu[idx].toObject ? cafe.menu[idx].toObject() : cafe.menu[idx]), ...req.body };
+    cafe.menu[idx] = {
+      ...(cafe.menu[idx].toObject ? cafe.menu[idx].toObject() : cafe.menu[idx]),
+      ...req.body,
+    };
     await cafe.save();
     return res.json({ message: 'Menu item updated.', item: cafe.menu[idx], cafe: formatCafe(cafe) });
   } catch (error) {
@@ -87,7 +110,9 @@ const updateMenuItem = async (req, res) => {
 const deleteMenuItem = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
-    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const access = assertCafeAccess(cafe, req.user);
+    if (!access.ok) return res.status(access.status).json({ message: access.message });
+
     cafe.menu = cafe.menu.filter((m) => m.id !== req.params.itemId);
     await cafe.save();
     return res.json({ message: 'Menu item deleted.', cafe: formatCafe(cafe) });
@@ -100,7 +125,9 @@ const deleteMenuItem = async (req, res) => {
 const getCafeStats = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
-    if (!cafe) return res.status(404).json({ message: 'Cafe not found.' });
+    const access = assertCafeAccess(cafe, req.user);
+    if (!access.ok) return res.status(access.status).json({ message: access.message });
+
     const cafeId = cafe.slugId || cafe._id.toString();
 
     const [orders, reviews] = await Promise.all([
@@ -143,12 +170,12 @@ const getCafeStats = async (req, res) => {
   }
 };
 
-// Existing Person A Cafe Owner Profile & Restaurants endpoints
+// Existing Cafe Owner Profile & Restaurants endpoints
 const getCafeProfile = async (req, res) => {
   try {
     const cafe = await Cafe.findOne({ owner: req.user.id }).populate('owner', 'name email');
     if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
-    return res.json({ cafe });
+    return res.json({ cafe: formatCafe(cafe) });
   } catch (error) {
     console.error('Get cafe profile error:', error);
     return res.status(500).json({ message: 'Could not fetch cafe profile.' });
@@ -171,7 +198,7 @@ const updateCafeProfile = async (req, res) => {
       { new: true, runValidators: true }
     );
     if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
-    return res.json({ message: 'Cafe profile updated successfully.', cafe });
+    return res.json({ message: 'Cafe profile updated successfully.', cafe: formatCafe(cafe) });
   } catch (error) {
     console.error('Update cafe profile error:', error);
     return res.status(400).json({ message: 'Could not update cafe profile.' });

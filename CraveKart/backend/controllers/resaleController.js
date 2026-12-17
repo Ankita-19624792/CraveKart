@@ -1,5 +1,6 @@
 const ResaleListing = require('../models/ResaleListing');
 const Order = require('../models/Order');
+const Cafe = require('../models/Cafe');
 const { calculateDynamicResalePrice } = require('../utils/resalePricing');
 const { getIO } = require('../socket');
 
@@ -169,8 +170,41 @@ const claimResaleMeal = async (req, res) => {
   }
 };
 
+const listFromOrder = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { freshnessMinutes = 30, discountPercent } = req.body || {};
+    const order = await Order.findOne({ id: orderId });
+    if (!order) return res.status(404).json({ message: 'Order not found.' });
+
+    if (req.user.role === 'cafe_owner') {
+      const ownedCafe = await Cafe.findOne({
+        owner: req.user.id,
+        $or: [{ slugId: order.cafeId }, ...(/^[0-9a-fA-F]{24}$/.test(order.cafeId) ? [{ _id: order.cafeId }] : [])],
+      });
+      if (!ownedCafe) {
+        return res.status(403).json({ message: 'You are not authorized to list this order.' });
+      }
+    }
+
+    const result = await createResaleFromCancelledOrder(order, getIO(), {
+      freshnessMinutes: Number(freshnessMinutes) || 30,
+      ...(discountPercent ? { perishabilityScore: Math.min(1, Math.max(0.2, Number(discountPercent) / 60)) } : {}),
+    });
+    return res.status(201).json({
+      message: `Listed #${order.id} for Flash Resale!`,
+      listing: result.listing,
+      pricing: result.pricing,
+    });
+  } catch (error) {
+    console.error('List order for resale error:', error);
+    return res.status(400).json({ message: 'Could not list order for resale.' });
+  }
+};
+
 module.exports = {
   createResaleFromCancelledOrder,
   listResaleMeals,
   claimResaleMeal,
+  listFromOrder,
 };
