@@ -1,4 +1,4 @@
-# 🍔 CraveKart
+# CraveKart
 ### Smart Campus Food Ordering & Food Intelligence Platform
 
 CraveKart is a campus-focused food ordering platform designed to simplify food discovery, ordering, and delivery within college communities. It connects students, campus food outlets, administrators, and student volunteers through a unified digital ecosystem.
@@ -7,7 +7,7 @@ Beyond conventional food ordering, CraveKart aims to introduce intelligent food 
 
 ---
 
-## 📌 Table of Contents
+## Table of Contents
 
 - [Overview](#-overview)
 - [Key Features](#-key-features)
@@ -26,7 +26,7 @@ Beyond conventional food ordering, CraveKart aims to introduce intelligent food 
 
 ---
 
-## 🚀 Overview
+## Overview
 
 Ordering food on campus often involves limited food discovery, fragmented ordering experiences, and inefficient coordination between students and food outlets.
 
@@ -42,7 +42,7 @@ CraveKart addresses these challenges by providing a centralized platform where:
 
 ---
 
-## ✨ Key Features
+## Key Features
 
 ### 1. Student Module
 - User registration and secure authentication.
@@ -85,7 +85,7 @@ Planned capabilities include:
 
 ---
 
-## 👥 User Roles
+## User Roles
 
 CraveKart follows a role-based architecture with four primary user categories.
 
@@ -100,7 +100,7 @@ Each role has access to its respective dashboard and authorized functionalities.
 
 ---
 
-## 🛠 Technology Stack
+## Technology Stack
 
 | Layer | Technologies |
 |---|---|
@@ -114,7 +114,7 @@ Each role has access to its respective dashboard and authorized functionalities.
 
 ---
 
-## 🏗 Project Architecture
+## Project Architecture
 
 CraveKart follows a modular client-server architecture.
 
@@ -169,7 +169,7 @@ Machine learning components are being developed separately to support future int
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 CraveKart/
@@ -211,7 +211,7 @@ CraveKart/
 
 ---
 
-## ⚙️ Getting Started
+## Getting Started
 
 Follow these steps to set up CraveKart locally.
 
@@ -269,7 +269,7 @@ npm install
 
 ---
 
-## 🔐 Environment Configuration
+## Environment Configuration
 
 Create a `.env` file inside the backend directory.
 
@@ -290,7 +290,7 @@ JWT_SECRET=your_secure_secret_key
 
 ---
 
-## ▶️ Running the Application
+## Running the Application
 
 ### Start MongoDB
 
@@ -330,7 +330,7 @@ Open the local URL displayed in your terminal (commonly `http://localhost:5173` 
 
 ---
 
-## 🗄 Database
+## Database
 
 CraveKart uses MongoDB as its primary database, with Mongoose for schema definition and database interactions.
 
@@ -347,7 +347,7 @@ MongoDB Compass can be used to inspect collections, documents, and database oper
 
 ---
 
-## 🤖 Machine Learning Development
+## Machine Learning Development
 
 CraveKart includes a separate machine learning development component focused on making food discovery more intelligent.
 
@@ -368,7 +368,7 @@ These components are being developed and evaluated independently, with future in
 
 ---
 
-## 🔮 Future Enhancements
+## Future Enhancements
 
 CraveKart aims to expand its capabilities through:
 
@@ -383,7 +383,7 @@ CraveKart aims to expand its capabilities through:
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions and suggestions are welcome.
 
@@ -414,7 +414,7 @@ Please maintain clean code, meaningful commit messages, and proper documentation
 
 ---
 
-## 📄 License
+## License
 
 This project is currently developed for academic and collaborative development purposes.
 
@@ -425,5 +425,5 @@ A formal open-source license can be added when the project licensing terms are f
 <p align="center">
   <b>CraveKart — More Than Just Food Ordering.</b>
   <br/>
-  Building a Smarter Campus Food Experience. 🍔
+  Building a Smarter Campus Food Experience.
 </p>
