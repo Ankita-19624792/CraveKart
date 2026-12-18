@@ -30,6 +30,14 @@ const orderSchema = new mongoose.Schema({
   },
   couponCode: { type: String, default: null },
   paymentMethod: { type: String, default: 'UPI' },
+  paymentStatus: {
+    type: String,
+    enum: ['pending', 'paid', 'failed', 'cod'],
+    default: 'pending',
+    index: true,
+  },
+  razorpayOrderId: { type: String, default: '' },
+  razorpayPaymentId: { type: String, default: '' },
   cookingInstructions: { type: String, default: '' },
   deliveryInstructions: { type: String, default: '' },
   status: {
