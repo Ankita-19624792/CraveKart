@@ -74,22 +74,21 @@ export default function SurpriseMePage() {
     setSpinning(true);
     try {
       const vegParam = diet === 'veg' ? 'true' : diet === 'nonveg' ? 'false' : undefined;
-      let res = await discoverApi.searchFoods({
-        mood: mood || undefined,
-        q: flavour || undefined,
-        veg: vegParam,
-        maxPrice: budget,
-      });
+      const base = { veg: vegParam, maxPrice: budget };
+      const fetchFoods = async (params) =>
+        (await discoverApi.searchFoods({ ...base, ...params })).foods || [];
 
-      let foods = res.foods || [];
-      if (foods.length === 0) {
-        // Retry with budget & diet only if strict mood/flavour returned zero
-        res = await discoverApi.searchFoods({ veg: vegParam, maxPrice: budget });
-        foods = res.foods || [];
+      // The flavour the student picked is a hard rule. Only the mood may be relaxed.
+      let foods = await fetchFoods({ mood: mood || undefined, flavour: flavour || undefined });
+      if (foods.length === 0 && flavour) {
+        foods = await fetchFoods({ flavour });
       }
 
       if (foods.length === 0) {
-        showToast('No dishes found under this budget/diet. Increase budget slightly!', 'error');
+        showToast(
+          `No ${flavour ? `${flavour.toLowerCase()} ` : ''}dishes found for this mood, budget and diet. Try another mood or a bigger budget.`,
+          'error'
+        );
         setCandidates([]);
         setHasGenerated(false);
         return;

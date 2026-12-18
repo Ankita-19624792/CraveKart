@@ -21,6 +21,7 @@ const searchFoods = async (req, res) => {
       q,
       search,
       mood,
+      flavour,
       veg,
       isVeg,
       maxPrice,
@@ -62,6 +63,14 @@ const searchFoods = async (req, res) => {
         if (minRatingNum !== null && !Number.isNaN(minRatingNum) && (item.rating || 0) < minRatingNum) continue;
         if (clusterId !== undefined && clusterId !== '' && String(item.clusterId) !== String(clusterId)) continue;
         if (safeCategory && !safeCategory.test(item.category || '')) continue;
+
+        if (flavour) {
+          // Exact flavour match (Spicy / Sweet / ...). Items without flavour tags fall back to a text match.
+          const wanted = String(flavour).trim().toLowerCase();
+          const tags = (item.flavourTags || []).map((t) => String(t).toLowerCase());
+          const text = `${item.name || ''} ${item.category || ''} ${item.description || ''}`.toLowerCase();
+          if (!(tags.length ? tags.includes(wanted) : text.includes(wanted))) continue;
+        }
 
         if (moodList.length > 0) {
           const fallbackTags = `${item.name || ''} ${item.category || ''} ${item.description || ''}`.toLowerCase();

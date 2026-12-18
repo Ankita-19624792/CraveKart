@@ -7,18 +7,20 @@ const HybeTransaction = require('../models/HybeTransaction');
 const ResaleListing = require('../models/ResaleListing');
 
 function inferMoodAndFlavourTags(item, cafe) {
-  const txt = `${item.name || ''} ${item.category || ''} ${item.description || ''} ${(cafe?.cuisines || []).join(' ')}`.toLowerCase();
+  // Only the dish's OWN text is used. The cafe's cuisine list must not be included: a cafe listed as
+  // "Chai & Coffee" would otherwise tag every dish it sells (burgers, maggi...) as sweet.
+  const txt = `${item.name || ''} ${item.category || ''} ${item.description || ''}`.toLowerCase();
   const flavours = [];
-  if (/(spicy|peri|chilli|tikka|dum|podi|schezwan|masala|tandoori|nashville)/.test(txt)) {
+  if (/\b(spicy|peri|chilli|tikka|dum|podi|schezwan|masala|tandoori|nashville)\b/.test(txt)) {
     flavours.push('spicy');
   }
-  if (/(gulab|jamun|chocolate|brownie|shake|sweet|ice cream|dessert|coffee|chai)/.test(txt)) {
+  if (/\b(gulab|jamun|chocolate|brownie|shake|sweet(?!\s*corn)|ice cream|dessert|coffee|chai)\b/.test(txt)) {
     flavours.push('sweet');
   }
-  if (/(pizza|burger|sandwich|fries|cheese|continental)/.test(txt)) {
+  if (/\b(pizza|burger|sandwich|fries|cheese|continental)\b/.test(txt)) {
     flavours.push('continental');
   }
-  if (flavours.length === 0 || /(biryani|dosa|idli|thali|paratha|roll|momo|noodle|maggi)/.test(txt)) {
+  if (flavours.length === 0 || /\b(biryani|dosa|idli|thali|paratha|roll|momo|noodle|maggi)\b/.test(txt)) {
     flavours.push('savoury');
   }
   const moods = [];
@@ -26,8 +28,8 @@ function inferMoodAndFlavourTags(item, cafe) {
   if (flavours.includes('sweet')) moods.push('happy', 'sad', 'tired');
   if (flavours.includes('continental')) moods.push('happy', 'excited', 'bored');
   if (flavours.includes('savoury')) moods.push('sad', 'tired', 'happy', 'stressed');
-  if (/(coffee|chai|maggi)/.test(txt)) moods.push('tired', 'stressed');
-  if (/(biryani|pizza|thali)/.test(txt)) moods.push('happy', 'excited');
+  if (/\b(coffee|chai|maggi)\b/.test(txt)) moods.push('tired', 'stressed');
+  if (/\b(biryani|pizza|thali)\b/.test(txt)) moods.push('happy', 'excited');
   return {
     flavourTags: [...new Set(flavours)],
     moodTags: [...new Set([...moods, ...flavours])],
@@ -677,13 +679,28 @@ async function seedDatabaseIfEmpty() {
         if (!ownerHasCafe) payload.owner = cafeOwner._id;
       }
       await Cafe.create(payload);
-    } else if (exists.menu?.some((m) => !m.moodTags || m.moodTags.length === 0)) {
+    } else {
+      // Re-tag seeded dishes on every start so corrected tagging rules reach existing databases.
+      // Dishes that are not part of this seed and already have tags (e.g. from the MNNIT CSV) are left alone.
+      const seedIds = new Set((c.menu || []).map((x) => x.id));
+      let changed = false;
       exists.menu = (exists.menu || []).map((m) => {
         const obj = m.toObject ? m.toObject() : m;
-        if (obj.moodTags && obj.moodTags.length > 0) return obj;
-        return { ...obj, ...inferMoodAndFlavourTags(obj, exists) };
+        const hasTags = obj.moodTags && obj.moodTags.length > 0;
+        if (hasTags && !seedIds.has(obj.id)) return obj;
+        const tags = inferMoodAndFlavourTags(obj, exists);
+        if (
+          JSON.stringify(tags.flavourTags) !== JSON.stringify(obj.flavourTags || []) ||
+          JSON.stringify(tags.moodTags) !== JSON.stringify(obj.moodTags || [])
+        ) {
+          changed = true;
+        }
+        return { ...obj, ...tags };
       });
-      await exists.save();
+      if (changed) {
+        exists.markModified('menu');
+        await exists.save();
+      }
     }
   }
 
@@ -1170,4 +1187,4 @@ async function seedDatabaseIfEmpty() {
   }
 }
 
-module.exports = { seedDatabaseIfEmpty };
+module.exports = { seedDatabaseIfEmpty, inferMoodAndFlavourTags };
