@@ -55,7 +55,7 @@ const replyToReview = async (req, res) => {
     const review = await Review.findOneAndUpdate(
       { id: reviewId },
       { $set: { ownerReply: replyText.trim(), ownerReplyAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!review) return res.status(404).json({ message: 'Review not found.' });
     return res.json({ message: 'Reply posted.', review });
@@ -70,7 +70,7 @@ const markHelpful = async (req, res) => {
     const review = await Review.findOneAndUpdate(
       { id: req.params.reviewId },
       { $inc: { helpfulCount: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!review) return res.status(404).json({ message: 'Review not found.' });
     return res.json({ review });

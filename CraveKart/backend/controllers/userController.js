@@ -21,7 +21,7 @@ const updateProfile = async (req, res) => {
     if (!Object.keys(updates).length) return res.status(400).json({ message: 'Provide at least one editable profile field.' });
     if (updates.name !== undefined && updates.name.length < 2) return res.status(400).json({ message: 'Name must contain at least 2 characters.' });
 
-    const user = await User.findByIdAndUpdate(req.user.id, { $set: updates }, { new: true, runValidators: true }).select('-password');
+    const user = await User.findByIdAndUpdate(req.user.id, { $set: updates }, { returnDocument: 'after', runValidators: true }).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found.' });
     return res.status(200).json({ message: 'Profile updated successfully.', user });
   } catch (error) {
@@ -41,7 +41,7 @@ const updatePreferences = async (req, res) => {
     if (updates['preferences.budget'] !== undefined && updates['preferences.budget'] !== null && Number(updates['preferences.budget']) < 0) {
       return res.status(400).json({ message: 'Budget cannot be negative.' });
     }
-    const user = await User.findByIdAndUpdate(req.user.id, { $set: updates }, { new: true, runValidators: true }).select('-password');
+    const user = await User.findByIdAndUpdate(req.user.id, { $set: updates }, { returnDocument: 'after', runValidators: true }).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found.' });
     return res.status(200).json({ message: 'Preferences updated successfully.', user });
   } catch (error) {

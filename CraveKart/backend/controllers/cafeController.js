@@ -195,7 +195,7 @@ const updateCafeProfile = async (req, res) => {
     const cafe = await Cafe.findOneAndUpdate(
       { owner: req.user.id },
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!cafe) return res.status(404).json({ message: 'Cafe profile not found.' });
     return res.json({ message: 'Cafe profile updated successfully.', cafe: formatCafe(cafe) });
@@ -255,7 +255,7 @@ const updateRestaurant = async (req, res) => {
     const restaurant = await Restaurant.findOneAndUpdate(
       { _id: req.params.restaurantId, cafe: cafe._id },
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!restaurant) return res.status(404).json({ message: 'Restaurant not found in your cafe account.' });
     return res.json({ message: 'Restaurant updated successfully.', restaurant });
@@ -272,7 +272,7 @@ const deactivateRestaurant = async (req, res) => {
     const restaurant = await Restaurant.findOneAndUpdate(
       { _id: req.params.restaurantId, cafe: cafe._id },
       { $set: { isActive: false } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!restaurant) return res.status(404).json({ message: 'Restaurant not found in your cafe account.' });
     return res.json({ message: 'Restaurant deactivated successfully.', restaurant });

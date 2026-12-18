@@ -109,7 +109,7 @@ const claimResaleMeal = async (req, res) => {
           claimedBy: req.user.id,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!listing) {
