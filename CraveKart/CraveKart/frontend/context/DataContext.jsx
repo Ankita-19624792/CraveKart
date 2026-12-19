@@ -4,6 +4,7 @@ import {
   discoverApi,
   loyaltyApi,
   orderApi,
+  paymentApi,
   resaleApi,
   reviewApi,
   volunteerApi,
@@ -298,6 +299,7 @@ export function DataProvider({ children }) {
       bill,
       couponCode,
       paymentMethod,
+      paymentMode = 'online',
       cookingInstructions,
       deliveryInstructions,
     }) => {
@@ -316,9 +318,10 @@ export function DataProvider({ children }) {
         bill,
         couponCode: couponCode || null,
         paymentMethod,
+        paymentMode,
         cookingInstructions,
         deliveryInstructions,
-        status: 'placed',
+        status: paymentMode === 'cod' ? 'placed' : 'payment_pending',
         prepMinutes: cafe.deliveryTime || 15,
         deliveryOtp: otp,
       };
@@ -333,16 +336,41 @@ export function DataProvider({ children }) {
       if (!saved) throw new Error('Order could not be saved.');
 
       setOrders((prev) => [saved, ...prev.filter((o) => o.id !== saved.id)]);
-      if (bill?.hybePointsUsed > 0 || couponCode) {
-        await refreshLoyalty();
+      if (saved.status !== 'payment_pending') {
+        if (bill?.hybePointsUsed > 0 || couponCode) {
+          await refreshLoyalty();
+        }
+        addNotification({
+          title: `Order #${saved.id} placed!`,
+          body: `Sent to ${cafe.name}. Doorstep OTP: ${saved.deliveryOtp}`,
+          type: 'order',
+        });
       }
-
-      addNotification({
-        title: `Order #${saved.id} placed!`,
-        body: `Sent to ${cafe.name}. Doorstep OTP: ${saved.deliveryOtp}`,
-        type: 'order',
-      });
       return saved;
+    },
+    [addNotification, refreshLoyalty, token]
+  );
+
+  const simulateMockPayment = useCallback(
+    async ({ orderId, outcome, paymentMethod }) => {
+      if (!token) throw new Error('Please sign in to complete payment.');
+      const res = await paymentApi.simulate(token, { orderId, outcome, paymentMethod });
+      if (res?.order) {
+        setOrders((prev) => {
+          const exists = prev.some((o) => o.id === res.order.id);
+          if (exists) return prev.map((o) => (o.id === res.order.id ? res.order : o));
+          return [res.order, ...prev];
+        });
+      }
+      if (res?.success && res?.order) {
+        await refreshLoyalty();
+        addNotification({
+          title: `Order #${res.order.id} placed!`,
+          body: `Demo payment succeeded for ${res.order.cafeName}. Doorstep OTP: ${res.order.deliveryOtp}`,
+          type: 'order',
+        });
+      }
+      return res;
     },
     [addNotification, refreshLoyalty, token]
   );
@@ -715,6 +743,7 @@ export function DataProvider({ children }) {
         refreshResale,
         emitDriverLocation,
         placeOrder,
+        simulateMockPayment,
         cancelOrder,
         updateOrderStatus,
         assignVolunteerToOrder,

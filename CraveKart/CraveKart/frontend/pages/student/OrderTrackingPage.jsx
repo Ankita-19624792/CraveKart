@@ -54,11 +54,12 @@ export default function OrderTrackingPage() {
       </div>
     );
   }
+  const isPaymentPending = order.status === 'payment_pending';
   const isTerminalError = order.status === 'cancelled' || order.status === 'rejected';
   const currentStepIdx = ORDER_STEPS.findIndex((s) => s.key === order.status);
   const currentStepObj = ORDER_STEPS[currentStepIdx] || ORDER_STEPS[0];
   const handleCancel = async () => {
-    if (order.status !== 'placed' || cancelling) return;
+    if (!['placed', 'payment_pending'].includes(order.status) || cancelling) return;
     setCancelling(true);
     try {
       await cancelOrder(order.id);
@@ -131,10 +132,18 @@ export default function OrderTrackingPage() {
                 ? 'Order Cancelled'
                 : order.status === 'rejected'
                   ? 'Rejected by Cafe'
-                  : currentStepObj.label}
+                  : isPaymentPending
+                    ? order.paymentStatus === 'FAILED'
+                      ? 'Payment Failed'
+                      : 'Awaiting Demo Payment'
+                    : currentStepObj.label}
             </div>
             <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>
-              {order.rejectReason || order.cancelReason || currentStepObj.desc}
+              {order.rejectReason ||
+                order.cancelReason ||
+                (isPaymentPending
+                  ? 'Complete or retry demo payment to send this order to the cafe.'
+                  : currentStepObj.desc)}
             </div>
           </div>
           {!isTerminalError && order.status !== 'delivered' && (
@@ -376,11 +385,24 @@ export default function OrderTrackingPage() {
             fontWeight: 800,
           }}
         >
-          <span>Paid ({order.paymentMethod})</span>
+          <span>
+            {isPaymentPending
+              ? `${order.paymentStatus === 'FAILED' ? 'Payment Failed' : 'Payment Pending'} (${order.paymentMethod})`
+              : `Paid (${order.paymentMethod})`}
+          </span>
           <span>{formatCurrency(order.bill?.grandTotal)}</span>
         </div>
+        {isPaymentPending && (
+          <button
+            className="btn btn-primary btn-block"
+            style={{ marginTop: 14 }}
+            onClick={() => navigate(`/student/payment?orderId=${order.id}`)}
+          >
+            Retry Demo Payment
+          </button>
+        )}
         {/* Cancel only before cafe accepts */}
-        {order.status === 'placed' && (
+        {['placed', 'payment_pending'].includes(order.status) && (
           <button
             className="btn btn-secondary btn-block"
             style={{ marginTop: 14, color: 'var(--color-error)', borderColor: '#F5C2C7' }}

@@ -119,4 +119,11 @@ export const loyaltyApi = {
   redeem: (token, body) => apiRequest('/api/loyalty/redeem', { method: 'POST', token, body }),
 };
 
+export const paymentApi = {
+  createSession: (token, body) =>
+    apiRequest('/api/payments/session', { method: 'POST', token, body }),
+  simulate: (token, body) =>
+    apiRequest('/api/payments/simulate', { method: 'POST', token, body }),
+};
+
 export { API_BASE_URL };

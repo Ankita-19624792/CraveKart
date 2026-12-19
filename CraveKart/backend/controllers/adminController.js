@@ -8,7 +8,7 @@ const getAdminOverview = async (req, res) => {
   try {
     const [cafes, orders, volunteers] = await Promise.all([
       Cafe.find({ isActive: true }).sort({ createdAt: 1 }),
-      Order.find({}).sort({ createdAt: -1 }),
+      Order.find({ status: { $ne: 'payment_pending' } }).sort({ createdAt: -1 }),
       User.find({ role: 'volunteer' }).sort({ deliveriesToday: -1 }),
     ]);
 

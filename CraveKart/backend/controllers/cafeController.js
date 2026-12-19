@@ -131,7 +131,7 @@ const getCafeStats = async (req, res) => {
     const cafeId = cafe.slugId || cafe._id.toString();
 
     const [orders, reviews] = await Promise.all([
-      Order.find({ cafeId }).sort({ createdAt: -1 }),
+      Order.find({ cafeId, status: { $ne: 'payment_pending' } }).sort({ createdAt: -1 }),
       Review.find({ cafeId }).sort({ createdAt: -1 }),
     ]);
 

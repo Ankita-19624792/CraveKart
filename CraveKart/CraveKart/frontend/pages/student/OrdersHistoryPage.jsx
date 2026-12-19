@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ClipboardList, Navigation, RotateCcw, ShieldCheck, Star } from 'lucide-react';
+import { ClipboardList, CreditCard, Navigation, RotateCcw, ShieldCheck, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import EmptyState from '../../components/common/EmptyState';
 import ReviewModal from '../../components/student/ReviewModal';
@@ -42,7 +42,9 @@ export default function OrdersHistoryPage() {
       </h1>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {orders.map((order) => {
-          const isActive = !['delivered', 'cancelled', 'rejected'].includes(order.status);
+          const isPaymentPending = order.status === 'payment_pending';
+          const isActive =
+            !isPaymentPending && !['delivered', 'cancelled', 'rejected'].includes(order.status);
           return (
             <div key={order.id} className="card" style={{ padding: 16 }}>
               <div
@@ -63,20 +65,32 @@ export default function OrdersHistoryPage() {
                 <span
                   className="pill"
                   style={{
-                    background: isActive
-                      ? 'var(--color-primary-light)'
-                      : order.status === 'delivered'
-                        ? 'var(--color-veg-bg)'
-                        : 'var(--color-error-bg)',
-                    color: isActive
-                      ? 'var(--color-primary)'
-                      : order.status === 'delivered'
-                        ? 'var(--color-veg)'
-                        : 'var(--color-error)',
+                    background: isPaymentPending
+                      ? order.paymentStatus === 'FAILED'
+                        ? 'var(--color-error-bg)'
+                        : '#FFF7ED'
+                      : isActive
+                        ? 'var(--color-primary-light)'
+                        : order.status === 'delivered'
+                          ? 'var(--color-veg-bg)'
+                          : 'var(--color-error-bg)',
+                    color: isPaymentPending
+                      ? order.paymentStatus === 'FAILED'
+                        ? 'var(--color-error)'
+                        : '#9A3412'
+                      : isActive
+                        ? 'var(--color-primary)'
+                        : order.status === 'delivered'
+                          ? 'var(--color-veg)'
+                          : 'var(--color-error)',
                     textTransform: 'capitalize',
                   }}
                 >
-                  {order.status.replace('_', ' ')}
+                  {isPaymentPending
+                    ? order.paymentStatus === 'FAILED'
+                      ? 'Payment Failed'
+                      : 'Payment Pending'
+                    : order.status.replace('_', ' ')}
                 </span>
               </div>
               <div
@@ -111,7 +125,14 @@ export default function OrdersHistoryPage() {
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  {isActive ? (
+                  {isPaymentPending ? (
+                    <button
+                      className="btn btn-primary btn-sm"
+                      onClick={() => navigate(`/student/payment?orderId=${order.id}`)}
+                    >
+                      <CreditCard size={14} /> Retry Payment
+                    </button>
+                  ) : isActive ? (
                     <button
                       className="btn btn-primary btn-sm"
                       onClick={() => navigate(`/student/track/${order.id}`)}

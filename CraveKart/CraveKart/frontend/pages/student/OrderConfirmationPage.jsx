@@ -64,6 +64,20 @@ export default function OrderConfirmationPage() {
               <strong>{formatCurrency(order.bill?.grandTotal)}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Payment Status</span>
+              <strong style={{ color: 'var(--color-veg)' }}>
+                {order.paymentStatus === 'cod'
+                  ? 'Cash on Delivery'
+                  : `${order.paymentStatus || 'SUCCESS'}${order.isMockPayment ? ' (Demo Mode)' : ''}`}
+              </strong>
+            </div>
+            {order.paymentTransactionId && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                <span style={{ color: 'var(--color-text-secondary)' }}>Demo Transaction ID</span>
+                <span style={{ fontWeight: 700 }}>{order.paymentTransactionId}</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
               <span style={{ color: 'var(--color-text-secondary)' }}>Est. Arrival</span>
               <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <Clock size={14} color="var(--color-primary)" /> {order.prepMinutes + 5} mins
@@ -75,6 +89,11 @@ export default function OrderConfirmationPage() {
                 {order.deliveryOtp}
               </strong>
             </div>
+            {order.isMockPayment && (
+              <div style={{ fontSize: 11, color: '#9A3412', fontWeight: 700, paddingTop: 4 }}>
+                Demo Payment Mode – No real money is charged
+              </div>
+            )}
           </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
