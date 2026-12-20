@@ -414,7 +414,9 @@ const applyOrderStatusTransition = async ({
   }
 
   if (status === 'delivered') {
-    const validOtp = otp !== undefined && String(otp).trim() === String(order.deliveryOtp);
+    const cleanExpectedOtp = String(order.deliveryOtp || '').trim();
+    const cleanProvidedOtp = otp !== undefined && otp !== null ? String(otp).trim() : '';
+    const validOtp = Boolean(cleanExpectedOtp) && Boolean(cleanProvidedOtp) && cleanProvidedOtp === cleanExpectedOtp;
     if (!validOtp) {
       return {
         errorStatus: 400,
@@ -423,11 +425,23 @@ const applyOrderStatusTransition = async ({
     }
   }
 
-  if (status) order.status = status;
-  if (prepMinutes !== undefined) order.prepMinutes = prepMinutes;
-  if (rejectReason !== undefined) order.rejectReason = rejectReason;
-  if (cancelReason !== undefined) order.cancelReason = cancelReason;
-  await order.save();
+  const updates = {};
+  if (status) updates.status = status;
+  if (prepMinutes !== undefined) updates.prepMinutes = prepMinutes;
+  if (rejectReason !== undefined) updates.rejectReason = rejectReason;
+  if (cancelReason !== undefined) updates.cancelReason = cancelReason;
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    { id: order.id, status: prevStatus },
+    { $set: updates },
+    { returnDocument: 'after' }
+  );
+  if (!updatedOrder) {
+    return {
+      errorStatus: 409,
+      message: 'Order status changed concurrently. Please refresh and try again.',
+    };
+  }
 
   // Refund redeemed Hybe Points & unused coupon when a confirmed order is cancelled or rejected
   if (
@@ -435,33 +449,33 @@ const applyOrderStatusTransition = async ({
     prevStatus !== status &&
     prevStatus !== 'payment_pending'
   ) {
-    const ptsUsed = Number(order.bill?.hybePointsUsed || 0);
+    const ptsUsed = Number(updatedOrder.bill?.hybePointsUsed || 0);
     if (ptsUsed > 0) {
-      await User.findByIdAndUpdate(order.studentId, { $inc: { hybePoints: ptsUsed } }).catch(() => {});
+      await User.findByIdAndUpdate(updatedOrder.studentId, { $inc: { hybePoints: ptsUsed } }).catch(() => {});
       await HybeTransaction.create({
-        userId: order.studentId,
-        title: `Refunded from cancelled Order #${order.id}`,
+        userId: updatedOrder.studentId,
+        title: `Refunded from cancelled Order #${updatedOrder.id}`,
         points: ptsUsed,
         type: 'earned',
-        orderId: order.id,
+        orderId: updatedOrder.id,
       }).catch(() => {});
     }
     await Coupon.findOneAndUpdate(
-      { usedOnOrderId: order.id, isUsed: true },
+      { usedOnOrderId: updatedOrder.id, isUsed: true },
       { $set: { isUsed: false, usedOnOrderId: null } }
     ).catch(() => {});
   }
 
   // Restore held resale listing if unpaid payment_pending resale order is cancelled
-  if (status === 'cancelled' && prevStatus === 'payment_pending' && order.resaleSourceId) {
+  if (status === 'cancelled' && prevStatus === 'payment_pending' && updatedOrder.resaleSourceId) {
     await ResaleListing.findOneAndUpdate(
-      { _id: order.resaleSourceId, claimedOrderId: order.id, expiresAt: { $gt: new Date() } },
+      { _id: updatedOrder.resaleSourceId, claimedOrderId: updatedOrder.id, expiresAt: { $gt: new Date() } },
       { $set: { status: 'available', claimedBy: null, claimedOrderId: null } }
     ).catch(() => {});
   }
 
   const io = getIO();
-  emitOrderEvent(io, 'order:updated', order);
+  emitOrderEvent(io, 'order:updated', updatedOrder);
 
   let resale = null;
   if (
@@ -469,20 +483,20 @@ const applyOrderStatusTransition = async ({
     prevStatus !== 'cancelled' &&
     ['accepted', 'preparing', 'ready'].includes(prevStatus)
   ) {
-    resale = await createResaleFromCancelledOrder(order, io);
+    resale = await createResaleFromCancelledOrder(updatedOrder, io);
   }
 
   let loyalty = null;
   if (status === 'delivered' && prevStatus !== 'delivered') {
-    if (order.volunteer?.id) {
-      await User.findByIdAndUpdate(order.volunteer.id, {
+    if (updatedOrder.volunteer?.id) {
+      await User.findByIdAndUpdate(updatedOrder.volunteer.id, {
         $inc: { deliveriesToday: 1, totalDeliveries: 1 },
       }).catch(() => {});
     }
-    loyalty = await awardLoyaltyOnDelivery(order, io);
+    loyalty = await awardLoyaltyOnDelivery(updatedOrder, io);
   }
 
-  return { order, resale, loyalty };
+  return { order: updatedOrder, resale, loyalty };
 };
 
 const updateOrderStatus = async (req, res) => {
@@ -619,7 +633,7 @@ const assignVolunteer = async (req, res) => {
     const volunteerInfo = {
       id: req.user.id,
       name: volUser?.name || req.user.name,
-      phone: volUser?.phone || req.body?.phone || '9811223344',
+      phone: volUser?.phone || '',
       rating: volUser?.rating || 4.9,
       vehicle: volUser?.vehicle || 'Campus Cycle',
     };

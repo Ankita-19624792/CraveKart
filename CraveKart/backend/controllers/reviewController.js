@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const Review = require('../models/Review');
 const Order = require('../models/Order');
 const Cafe = require('../models/Cafe');
@@ -76,7 +77,7 @@ const createReview = async (req, res) => {
     }
 
     const review = await Review.create({
-      id: `rev-${Date.now()}`,
+      id: `rev-${crypto.randomBytes(6).toString('hex')}`,
       cafeId,
       orderId: cleanOrderId,
       studentId: req.user.id,

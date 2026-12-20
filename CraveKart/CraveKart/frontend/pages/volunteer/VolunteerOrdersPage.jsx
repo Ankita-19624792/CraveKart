@@ -220,25 +220,33 @@ export default function VolunteerOrdersPage() {
                       {/* Delivery Step Actions */}
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {['accepted', 'preparing', 'ready'].includes(ord.status) && (
-                          <button
-                            className="btn btn-primary btn-block"
-                            onClick={async () => {
-                              try {
-                                await updateOrderStatus(ord.id, 'picked_up');
-                                emitDriverLocation(ord.id, 25.4922, 81.8639, 45);
-                                showToast(`Picked up Order #${ord.id}`, 'success');
-                              } catch (error) {
-                                showToast(error.message || 'Could not update pickup status', 'error');
-                              }
-                            }}
-                          >
-                            <PackageCheck size={16} />
-                            <span>
-                              {ord.status === 'ready'
-                                ? 'Confirm Pickup from Cafe'
-                                : 'Confirm Pickup (Cafe Preparing)'}
-                            </span>
-                          </button>
+                          ord.status === 'ready' ? (
+                            <button
+                              className="btn btn-primary btn-block"
+                              onClick={async () => {
+                                try {
+                                  await updateOrderStatus(ord.id, 'picked_up');
+                                  emitDriverLocation(ord.id, 25.4922, 81.8639, 45);
+                                  showToast(`Picked up Order #${ord.id}`, 'success');
+                                } catch (error) {
+                                  showToast(error.message || 'Could not update pickup status', 'error');
+                                }
+                              }}
+                            >
+                              <PackageCheck size={16} />
+                              <span>Confirm Pickup from Cafe</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              className="btn btn-secondary btn-block"
+                              style={{ opacity: 0.7, cursor: 'not-allowed' }}
+                            >
+                              <PackageCheck size={16} />
+                              <span>Waiting for cafe to mark ready</span>
+                            </button>
+                          )
                         )}
                         {ord.status === 'picked_up' && (
                           <button

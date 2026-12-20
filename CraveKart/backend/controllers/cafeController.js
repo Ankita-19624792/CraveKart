@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const Cafe = require('../models/Cafe');
 const Restaurant = require('../models/Restaurant');
 const Order = require('../models/Order');
@@ -89,6 +90,39 @@ const pickMenuFields = (body = {}) => {
   return picked;
 };
 
+const validateVariantsAndAddons = (fields) => {
+  if (fields.variants !== undefined) {
+    if (!Array.isArray(fields.variants)) {
+      return 'Variants must be an array.';
+    }
+    for (const v of fields.variants) {
+      if (!v || typeof v !== 'object' || !String(v.name || '').trim()) {
+        return 'Each variant must have a valid name.';
+      }
+      if (v.price !== undefined && (!Number.isFinite(Number(v.price)) || Number(v.price) < 0)) {
+        return 'Variant price must be non-negative.';
+      }
+      if (v.priceDelta !== undefined && (!Number.isFinite(Number(v.priceDelta)) || Number(v.priceDelta) < 0)) {
+        return 'Variant priceDelta must be non-negative.';
+      }
+    }
+  }
+  if (fields.addons !== undefined) {
+    if (!Array.isArray(fields.addons)) {
+      return 'Addons must be an array.';
+    }
+    for (const a of fields.addons) {
+      if (!a || typeof a !== 'object' || !String(a.name || '').trim()) {
+        return 'Each addon must have a valid name.';
+      }
+      if (!Number.isFinite(Number(a.price)) || Number(a.price) < 0) {
+        return 'Addon price must be a non-negative number.';
+      }
+    }
+  }
+  return null;
+};
+
 const addMenuItem = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
@@ -99,9 +133,11 @@ const addMenuItem = async (req, res) => {
     if (!String(safeFields.name || '').trim() || !Number.isFinite(Number(safeFields.price)) || Number(safeFields.price) < 0) {
       return res.status(400).json({ message: 'Valid item name and non-negative price are required.' });
     }
+    const nestedErr = validateVariantsAndAddons(safeFields);
+    if (nestedErr) return res.status(400).json({ message: nestedErr });
 
     const newItem = {
-      id: `item-${Date.now()}`,
+      id: `item-${crypto.randomBytes(6).toString('hex')}`,
       rating: 4.5,
       ratingCount: 1,
       inStock: true,
@@ -133,6 +169,8 @@ const updateMenuItem = async (req, res) => {
     if (safeFields.price !== undefined && (!Number.isFinite(Number(safeFields.price)) || Number(safeFields.price) < 0)) {
       return res.status(400).json({ message: 'Price must be non-negative.' });
     }
+    const nestedErr = validateVariantsAndAddons(safeFields);
+    if (nestedErr) return res.status(400).json({ message: nestedErr });
     cafe.menu[idx] = {
       ...(cafe.menu[idx].toObject ? cafe.menu[idx].toObject() : cafe.menu[idx]),
       ...safeFields,

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const User = require('../models/User');
 const Cafe = require('../models/Cafe');
 const bcrypt = require('bcryptjs');
@@ -57,7 +58,7 @@ const register = async (req, res) => {
       volunteerCode,
     } = req.body;
 
-    if (!name?.trim() || !email?.trim() || !password) {
+    if (!name?.trim() || !email?.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Name, email and password are required.' });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -96,7 +97,7 @@ const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const cafeSlugId =
-      normalizedRole === 'cafe_owner' ? `cafe-${Date.now().toString().slice(-5)}` : '';
+      normalizedRole === 'cafe_owner' ? `cafe-${crypto.randomBytes(4).toString('hex')}` : '';
 
     createdUser = await User.create({
       name: name.trim(),
@@ -156,7 +157,7 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password, expectedRole } = req.body;
-    if (!email?.trim() || !password) {
+    if (!email?.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Email and password are required.' });
     }
     const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
@@ -199,7 +200,7 @@ const demoLogin = async (req, res) => {
       return res.status(403).json({ message: 'Demo login is disabled on this server.' });
     }
     const { role = 'student' } = req.body;
-    if (role === 'admin' && process.env.NODE_ENV === 'production') {
+    if (role === 'admin' && process.env.NODE_ENV !== 'development') {
       return res.status(403).json({ message: 'Admin demo login is disabled on this server.' });
     }
     const email = DEMO_EMAIL_BY_ROLE[role];

@@ -1,6 +1,7 @@
 const Order = require('../models/Order');
 const User = require('../models/User');
 const Coupon = require('../models/Coupon');
+const ResaleListing = require('../models/ResaleListing');
 const HybeTransaction = require('../models/HybeTransaction');
 const { getIO } = require('../socket');
 const { validateLoyaltyBenefits } = require('../services/loyaltyService');
@@ -130,6 +131,16 @@ const simulatePayment = async (req, res) => {
         message: 'Simulated payment failed. No real money was charged. You can retry payment now.',
         order: safeOrder,
       });
+    }
+
+    // If order came from a held resale listing, verify it hasn't expired before confirming
+    if (order.resaleSourceId) {
+      const listing = await ResaleListing.findById(order.resaleSourceId).select('expiresAt');
+      if (!listing || listing.expiresAt <= new Date()) {
+        return res.status(410).json({
+          message: 'Sorry, this flash resale reservation expired before payment completed.',
+        });
+      }
     }
 
     // Re-validate loyalty & atomically claim coupon / deduct points before confirming order

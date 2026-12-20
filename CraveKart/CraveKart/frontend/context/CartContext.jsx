@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '../components/common/Modal';
+import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import { loadState, saveState } from '../services/storageService';
 import { calculateBillDetails, calculateItemUnitPrice } from '../utils/formatters';
@@ -34,11 +35,20 @@ function normalizeCart(raw) {
 }
 
 export function CartProvider({ children }) {
+  const { user, isAuthenticated } = useAuth();
   const [cart, setCart] = useState(() => normalizeCart(loadState('cart', EMPTY_CART)));
   const [pendingReplace, setPendingReplace] = useState(null);
   const cartRef = useRef(cart);
   cartRef.current = cart;
   const { showToast } = useToast();
+
+  // Clear in-memory cart state whenever the user logs out
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setCart(EMPTY_CART);
+      setPendingReplace(null);
+    }
+  }, [isAuthenticated, user]);
 
   const persistCart = useCallback((updater) => {
     setCart((prev) => {
