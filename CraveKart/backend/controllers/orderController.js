@@ -321,10 +321,15 @@ const applyOrderStatusTransition = async ({
   rejectReason,
   cancelReason,
   otp,
+  actorRole,
 }) => {
   if (status === 'delivered') {
-    if (otp !== undefined && String(otp).trim() !== String(order.deliveryOtp)) {
-      return { errorStatus: 400, message: `Incorrect OTP. Ask student for ${order.deliveryOtp}.` };
+    // A volunteer must always prove delivery with the student's OTP (it cannot be skipped).
+    // The error never reveals the real OTP.
+    const missingOtp = actorRole === 'volunteer' && (otp === undefined || String(otp).trim() === '');
+    const wrongOtp = otp !== undefined && String(otp).trim() !== String(order.deliveryOtp);
+    if (missingOtp || wrongOtp) {
+      return { errorStatus: 400, message: 'Incorrect or missing delivery OTP. Ask the student for it.' };
     }
   }
 
@@ -397,6 +402,7 @@ const updateOrderStatus = async (req, res) => {
       rejectReason,
       cancelReason,
       otp,
+      actorRole: req.user.role,
     });
 
     if (outcome.errorStatus) {
@@ -434,6 +440,10 @@ const cancelOrder = async (req, res) => {
       if (!ownedIds.includes(order.cafeId)) {
         return res.status(403).json({ message: 'You are not authorized to cancel this cafe order.' });
       }
+    }
+    if (!['student', 'cafe_owner', 'admin'].includes(req.user.role)) {
+      // volunteers must not be able to cancel arbitrary orders
+      return res.status(403).json({ message: 'You are not allowed to cancel orders.' });
     }
 
     const cancellable = ['payment_pending', 'placed', 'accepted', 'preparing', 'ready'];

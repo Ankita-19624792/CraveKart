@@ -560,7 +560,10 @@ const SEED_CAFES = [
 ];
 
 async function seedDatabaseIfEmpty() {
-  const passwordHash = await bcrypt.hash('Pass@1234', 10);
+  // Demo accounts, orders, reviews and resale listings are created only outside production
+  // (or when SEED_DEMO_DATA=true). The demo password can be changed with DEMO_USER_PASSWORD.
+  const seedDemo = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO_DATA === 'true';
+  const passwordHash = await bcrypt.hash(process.env.DEMO_USER_PASSWORD || 'Pass@1234', 10);
 
   // 1. Ensure demo users exist for all 4 roles
   const demoUsersSpec = [
@@ -656,7 +659,7 @@ async function seedDatabaseIfEmpty() {
   ];
 
   const userByEmail = {};
-  for (const spec of demoUsersSpec) {
+  for (const spec of seedDemo ? demoUsersSpec : []) {
     let existing = await User.findOne({ email: spec.email });
     if (!existing) {
       existing = await User.create({ ...spec, password: passwordHash });
@@ -702,6 +705,24 @@ async function seedDatabaseIfEmpty() {
         await exists.save();
       }
     }
+  }
+
+  // Production: create one real admin from environment variables, then stop (no fake data).
+  if (!seedDemo) {
+    const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+    if (ADMIN_EMAIL && ADMIN_PASSWORD && ADMIN_PASSWORD.length >= 12) {
+      const adminExists = await User.findOne({ email: ADMIN_EMAIL.toLowerCase() });
+      if (!adminExists) {
+        await User.create({
+          name: 'CraveKart Admin',
+          email: ADMIN_EMAIL.toLowerCase(),
+          password: await bcrypt.hash(ADMIN_PASSWORD, 10),
+          role: 'admin',
+        });
+        console.log('Admin account created from ADMIN_EMAIL / ADMIN_PASSWORD.');
+      }
+    }
+    return;
   }
 
   // 3. Seed orders if collection is empty

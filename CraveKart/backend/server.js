@@ -2,11 +2,15 @@ require('dotenv').config();
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const connectDB = require('./config/db');
 const { seedDatabaseIfEmpty } = require('./config/seedData');
 const { initSocket } = require('./socket');
 
 const app = express();
+app.set('trust proxy', 1); // behind Render/Vercel proxies, so rate limits see the real client IP
+app.use(helmet());
 app.use(
   cors({
     origin: process.env.CLIENT_URL
@@ -18,7 +22,15 @@ app.use(express.json({ limit: '2mb' }));
 
 app.get('/', (req, res) => res.json({ message: 'CraveKart API is running.' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'CraveKart API' }));
-app.use('/api/auth', require('./routes/authRoutes'));
+// Slow down password guessing and account spam
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.AUTH_RATE_LIMIT) || 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Please try again in a few minutes.' },
+});
+app.use('/api/auth', authLimiter, require('./routes/authRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/cafes', require('./routes/cafeRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
@@ -40,6 +52,9 @@ const startServer = async () => {
   if (!process.env.MONGO_URI) throw new Error('MONGO_URI is missing from backend/.env');
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error('JWT_SECRET must be set to a random secret of at least 32 characters.');
+  }
+  if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_URL) {
+    throw new Error('CLIENT_URL must be set in production (the frontend address, used for CORS).');
   }
   await connectDB();
   await seedDatabaseIfEmpty();

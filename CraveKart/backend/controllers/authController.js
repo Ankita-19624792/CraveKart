@@ -176,9 +176,20 @@ const login = async (req, res) => {
   }
 };
 
+// Demo login signs a user in WITHOUT a password. It is only for local development and the
+// demo environment: it is off in production unless ALLOW_DEMO_LOGIN=true, and the admin
+// account can never be reached this way in production.
+const isDemoLoginAllowed = () => process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_LOGIN === 'true';
+
 const demoLogin = async (req, res) => {
   try {
+    if (!isDemoLoginAllowed()) {
+      return res.status(403).json({ message: 'Demo login is disabled on this server.' });
+    }
     const { role = 'student' } = req.body;
+    if (role === 'admin' && process.env.NODE_ENV === 'production') {
+      return res.status(403).json({ message: 'Admin demo login is disabled on this server.' });
+    }
     const email = DEMO_EMAIL_BY_ROLE[role];
     if (!email) {
       return res.status(400).json({ message: 'Unsupported demo role.' });
