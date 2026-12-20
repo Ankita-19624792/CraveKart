@@ -27,6 +27,9 @@ const publicUser = (user, cafe = null) => ({
   fssai: cafe ? cafe.fssai : '',
   hybePoints: user.hybePoints ?? 0,
   completedOrdersCount: user.completedOrdersCount ?? 0,
+  favourites: Array.isArray(user.favourites) ? user.favourites : ['cafe-1', 'cafe-4'],
+  favouriteItems: Array.isArray(user.favouriteItems) ? user.favouriteItems : ['item-101', 'item-201'],
+  addresses: Array.isArray(user.addresses) ? user.addresses : [],
   preferences: user.preferences,
 });
 

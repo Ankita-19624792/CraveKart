@@ -13,10 +13,15 @@ const getProfile = async (req, res) => {
 
 const updateProfile = async (req, res) => {
   try {
-    const allowed = ['name', 'college', 'hostel', 'phone'];
+    const allowed = ['name', 'college', 'hostel', 'phone', 'favourites', 'favouriteItems', 'addresses'];
     const updates = {};
     for (const key of allowed) {
-      if (req.body[key] !== undefined) updates[key] = typeof req.body[key] === 'string' ? req.body[key].trim() : req.body[key];
+      if (req.body[key] !== undefined) {
+        if (['favourites', 'favouriteItems', 'addresses'].includes(key) && !Array.isArray(req.body[key])) {
+          return res.status(400).json({ message: `${key} must be an array.` });
+        }
+        updates[key] = typeof req.body[key] === 'string' ? req.body[key].trim() : req.body[key];
+      }
     }
     if (!Object.keys(updates).length) return res.status(400).json({ message: 'Provide at least one editable profile field.' });
     if (updates.name !== undefined && updates.name.length < 2) return res.status(400).json({ message: 'Name must contain at least 2 characters.' });

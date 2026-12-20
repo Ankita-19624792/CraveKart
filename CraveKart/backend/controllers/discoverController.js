@@ -205,6 +205,8 @@ const claimMysteryBag = async (req, res) => {
     const grandTotal = mysteryPrice + deliveryFee;
 
     const resolvedCafeId = cafe.slugId || cafe._id.toString();
+    const chosenMethod = paymentMethod || 'UPI';
+    const isCod = /cod|cash/i.test(String(chosenMethod));
     const order = await Order.create({
       id: generateOrderId(),
       cafeId: resolvedCafeId,
@@ -229,7 +231,12 @@ const claimMysteryBag = async (req, res) => {
         discount,
         grandTotal,
       },
-      paymentMethod: paymentMethod || 'UPI',
+      paymentMethod: chosenMethod,
+      paymentStatus: isCod ? 'cod' : 'SUCCESS',
+      paymentProvider: isCod ? 'cod' : 'mock',
+      paymentTransactionId: isCod ? '' : `DEMO-MYSTERY-${Date.now().toString().slice(-6)}`,
+      isMockPayment: !isCod,
+      paidAt: isCod ? null : new Date(),
       status: 'placed',
       prepMinutes: cafe.deliveryTime || 15,
       deliveryOtp: generateOtp(),
@@ -238,16 +245,18 @@ const claimMysteryBag = async (req, res) => {
       isMysteryBox: true,
     });
 
-    const io = getIO();
-    if (io) {
-      io.to(`cafe_${resolvedCafeId}`).emit('order:new', { order });
-    }
-
     const maskedOrder = order.toObject();
     maskedOrder.items = maskedOrder.items.map((_, idx) => ({
       name: `Mystery Item #${idx + 1} (Reveals on Delivery!)`,
       quantity: 1,
     }));
+
+    const io = getIO();
+    if (io) {
+      io.to(`cafe_${resolvedCafeId}`).emit('order:new', { orderId: order.id, status: order.status, order });
+      io.to('admin_room').emit('order:new', { orderId: order.id, status: order.status, order });
+      io.to(`user_${req.user.id}`).emit('order:new', { orderId: order.id, status: order.status, order: maskedOrder });
+    }
 
     return res.status(201).json({
       message: 'Mystery bag claimed! Items will reveal on delivery.',

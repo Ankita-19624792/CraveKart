@@ -508,9 +508,10 @@ export function DataProvider({ children }) {
         setReviews((prev) => [res.review, ...prev]);
       }
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, reviewed: true } : o)));
+      await refreshLoyalty();
       return { newReview: res?.review, bonus: res?.bonus || 10 };
     },
-    [token]
+    [refreshLoyalty, token]
   );
 
   const toggleHelpfulReview = useCallback(async (reviewId) => {

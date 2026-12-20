@@ -101,6 +101,8 @@ export const discoverApi = {
     const qs = sp.toString();
     return apiRequest(`/api/discover/mystery${qs ? `?${qs}` : ''}`);
   },
+  getSimilarDishes: (itemId, limit = 4) =>
+    apiRequest(`/api/discover/similar/${encodeURIComponent(itemId)}?limit=${limit}`),
   claimMysteryBag: (token, body) =>
     apiRequest('/api/discover/mystery/claim', { method: 'POST', token, body }),
 };

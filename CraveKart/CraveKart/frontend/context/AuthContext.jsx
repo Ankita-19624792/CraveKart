@@ -37,8 +37,9 @@ export function AuthProvider({ children }) {
           const merged = {
             ...prev,
             ...fresh,
-            favourites: prev?.favourites || fresh.favourites,
-            favouriteItems: prev?.favouriteItems || fresh.favouriteItems,
+            favourites: res.user.favourites ?? prev?.favourites ?? fresh.favourites,
+            favouriteItems: res.user.favouriteItems ?? prev?.favouriteItems ?? fresh.favouriteItems,
+            addresses: res.user.addresses ?? prev?.addresses ?? [],
           };
           saveState('auth_user', merged);
           return merged;
@@ -120,31 +121,43 @@ export function AuthProvider({ children }) {
     [token]
   );
 
-  const toggleFavouriteCafe = useCallback((cafeId) => {
-    setUser((previous) => {
-      if (!previous) return previous;
-      const current = previous.favourites || [];
-      const favourites = current.includes(cafeId)
-        ? current.filter((id) => id !== cafeId)
-        : [...current, cafeId];
-      const updated = { ...previous, favourites };
-      saveState('auth_user', updated);
-      return updated;
-    });
-  }, []);
+  const toggleFavouriteCafe = useCallback(
+    (cafeId) => {
+      setUser((previous) => {
+        if (!previous) return previous;
+        const current = previous.favourites || [];
+        const favourites = current.includes(cafeId)
+          ? current.filter((id) => id !== cafeId)
+          : [...current, cafeId];
+        const updated = { ...previous, favourites };
+        saveState('auth_user', updated);
+        if (token) {
+          userApi.updateProfile(token, { favourites }).catch(() => {});
+        }
+        return updated;
+      });
+    },
+    [token]
+  );
 
-  const toggleFavouriteItem = useCallback((itemId) => {
-    setUser((previous) => {
-      if (!previous) return previous;
-      const current = previous.favouriteItems || [];
-      const favouriteItems = current.includes(itemId)
-        ? current.filter((id) => id !== itemId)
-        : [...current, itemId];
-      const updated = { ...previous, favouriteItems };
-      saveState('auth_user', updated);
-      return updated;
-    });
-  }, []);
+  const toggleFavouriteItem = useCallback(
+    (itemId) => {
+      setUser((previous) => {
+        if (!previous) return previous;
+        const current = previous.favouriteItems || [];
+        const favouriteItems = current.includes(itemId)
+          ? current.filter((id) => id !== itemId)
+          : [...current, itemId];
+        const updated = { ...previous, favouriteItems };
+        saveState('auth_user', updated);
+        if (token) {
+          userApi.updateProfile(token, { favouriteItems }).catch(() => {});
+        }
+        return updated;
+      });
+    },
+    [token]
+  );
 
   const logout = useCallback(() => {
     disconnectSocket();

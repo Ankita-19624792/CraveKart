@@ -118,6 +118,8 @@ const claimResaleMeal = async (req, res) => {
 
     const pricing = calculateDynamicResalePrice(listing, nearbyDemand);
     const newOrderId = generateOrderId();
+    const chosenMethod = req.body?.paymentMethod || 'UPI';
+    const isCod = /cod|cash/i.test(String(chosenMethod));
 
     const order = await Order.create({
       id: newOrderId,
@@ -137,7 +139,12 @@ const claimResaleMeal = async (req, res) => {
         discount: Math.max(0, pricing.basePrice - pricing.resalePrice),
         grandTotal: pricing.resalePrice,
       },
-      paymentMethod: req.body?.paymentMethod || 'UPI',
+      paymentMethod: chosenMethod,
+      paymentStatus: isCod ? 'cod' : 'SUCCESS',
+      paymentProvider: isCod ? 'cod' : 'mock',
+      paymentTransactionId: isCod ? '' : `DEMO-RESALE-${Date.now().toString().slice(-6)}`,
+      isMockPayment: !isCod,
+      paidAt: isCod ? null : new Date(),
       status: 'preparing',
       prepMinutes: 10,
       deliveryOtp: generateOtp(),
@@ -155,7 +162,10 @@ const claimResaleMeal = async (req, res) => {
         listingId: listing._id.toString(),
         claimedBy: req.user.id,
       });
-      io.to(`cafe_${listing.cafeId}`).emit('order:new', { order });
+      io.to(`cafe_${listing.cafeId}`).emit('order:new', { orderId: order.id, status: order.status, order });
+      io.to('admin_room').emit('order:new', { orderId: order.id, status: order.status, order });
+      io.to('volunteers_room').emit('order:new', { orderId: order.id, status: order.status, order });
+      io.to(`user_${req.user.id}`).emit('order:new', { orderId: order.id, status: order.status, order });
     }
 
     return res.status(201).json({
