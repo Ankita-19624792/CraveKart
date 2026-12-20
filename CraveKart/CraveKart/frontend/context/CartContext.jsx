@@ -29,7 +29,6 @@ function normalizeCart(raw) {
   return {
     ...EMPTY_CART,
     ...raw,
-    // Enforce single-cafe cart even if older multi-cafe data existed in localStorage
     items: normalized.filter((it) => it.cafeId === primaryCafeId),
   };
 }
@@ -42,7 +41,7 @@ export function CartProvider({ children }) {
   cartRef.current = cart;
   const { showToast } = useToast();
 
-  // Clear in-memory cart state whenever the user logs out
+
   useEffect(() => {
     if (!isAuthenticated || !user) {
       setCart(EMPTY_CART);
@@ -83,7 +82,6 @@ export function CartProvider({ children }) {
     };
   };
 
-  // Single-cafe cart: only items from one cafe can be in the cart at a time
   const addItem = useCallback(
     (cafe, item, variant = null, addons = [], quantity = 1) => {
       const newLine = buildLine(cafe, item, variant, addons, quantity);
