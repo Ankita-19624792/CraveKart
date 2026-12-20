@@ -70,7 +70,8 @@ export const reviewApi = {
       token,
       body: { replyText },
     }),
-  helpful: (reviewId) => apiRequest(`/api/reviews/${reviewId}/helpful`, { method: 'POST' }),
+  helpful: (token, reviewId) =>
+    apiRequest(`/api/reviews/${reviewId}/helpful`, { method: 'POST', token }),
 };
 
 export const volunteerApi = {

@@ -51,8 +51,13 @@ export default function CancelledOrdersPage() {
     setClaimingId(id);
     try {
       const order = await quickBuyResaleOrder(resaleItem, user, selectedAddress);
-      showToast(`Quick-bought! Order #${order.id} is now preparing.`, 'success');
-      navigate(`/student/order-confirmed/${order.id}`);
+      if (order?.status === 'payment_pending') {
+        showToast(`Resale meal #${order.id} reserved! Complete demo payment to confirm.`, 'info');
+        navigate(`/student/payment?orderId=${order.id}`);
+      } else {
+        showToast(`Quick-bought! Order #${order.id} is now preparing.`, 'success');
+        navigate(`/student/order-confirmed/${order.id}`);
+      }
     } catch (error) {
       showToast(error.message || 'Could not claim resale order', 'error');
       await refreshResale();

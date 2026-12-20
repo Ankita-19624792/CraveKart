@@ -71,11 +71,28 @@ const initSocket = (httpServer) => {
         const order = await Order.findOne({ id: String(orderId) });
         if (!order) return socket.emit('socket:error', { message: 'Order not found.' });
 
-        const isOwner = order.studentId === socket.user.id;
-        const isAssignedVolunteer = order.volunteer?.id === socket.user.id;
-        const isStaff = ['cafe_owner', 'admin', 'volunteer'].includes(socket.user.role);
+        const isStudentOwner =
+          socket.user.role === 'student' && order.studentId === socket.user.id;
+        const isAssignedVolunteer =
+          socket.user.role === 'volunteer' &&
+          Boolean(order.volunteer?.id) &&
+          order.volunteer.id === socket.user.id;
+        const isAdmin = socket.user.role === 'admin';
 
-        if (!isOwner && !isAssignedVolunteer && !isStaff) {
+        let isCafeOwner = false;
+        if (socket.user.role === 'cafe_owner') {
+          const conditions = [{ slugId: order.cafeId }];
+          if (/^[0-9a-fA-F]{24}$/.test(order.cafeId)) {
+            conditions.push({ _id: order.cafeId });
+          }
+          const ownedCafe = await Cafe.findOne({
+            owner: socket.user.id,
+            $or: conditions,
+          }).select('_id');
+          isCafeOwner = Boolean(ownedCafe);
+        }
+
+        if (!isStudentOwner && !isAssignedVolunteer && !isCafeOwner && !isAdmin) {
           return socket.emit('socket:error', { message: 'Access denied for this order room.' });
         }
 
@@ -94,16 +111,22 @@ const initSocket = (httpServer) => {
           return socket.emit('socket:error', { message: 'Only cafe staff can join cafe rooms.' });
         }
 
+        const cleanCafeId = String(cafeId).trim();
         if (socket.user.role === 'cafe_owner') {
+          const conditions = [{ slugId: cleanCafeId }];
+          if (/^[0-9a-fA-F]{24}$/.test(cleanCafeId)) {
+            conditions.push({ _id: cleanCafeId });
+          }
           const cafe = await Cafe.findOne({
-            $or: [{ slugId: String(cafeId) }, { owner: socket.user.id }]
-          });
-          if (!cafe || (cafe.owner && cafe.owner.toString() !== socket.user.id && socket.user.cafeSlugId !== String(cafeId))) {
+            owner: socket.user.id,
+            $or: conditions,
+          }).select('_id');
+          if (!cafe) {
             return socket.emit('socket:error', { message: 'Not authorized for this cafe.' });
           }
         }
 
-        const room = `cafe_${String(cafeId)}`;
+        const room = `cafe_${cleanCafeId}`;
         socket.join(room);
         socket.emit('joined', { room });
       } catch (e) {
@@ -112,22 +135,32 @@ const initSocket = (httpServer) => {
     });
 
     socket.on('driver:location', async ({ orderId, lat, lng, heading } = {}) => {
-      if (!orderId || typeof lat !== 'number' || typeof lng !== 'number') return;
-      if (!['volunteer', 'admin'].includes(socket.user.role)) return;
+      try {
+        if (!orderId) return;
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+          return;
+        }
+        if (!['volunteer', 'admin'].includes(socket.user.role)) return;
 
-      const order = await Order.findOne({ id: String(orderId) }).select('id volunteer');
-      if (!order) return;
-      if (socket.user.role === 'volunteer' && order.volunteer?.id && order.volunteer.id !== socket.user.id) {
-        return;
+        const order = await Order.findOne({ id: String(orderId) }).select('id volunteer');
+        if (!order) return;
+        if (
+          socket.user.role === 'volunteer' &&
+          (!order.volunteer?.id || order.volunteer.id !== socket.user.id)
+        ) {
+          return;
+        }
+
+        ioInstance.to(`order_${order.id}`).emit('driver:location', {
+          orderId: order.id,
+          lat,
+          lng,
+          heading: Number.isFinite(heading) ? heading : 0,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        socket.emit('socket:error', { message: 'Could not update location.' });
       }
-
-      ioInstance.to(`order_${order.id}`).emit('driver:location', {
-        orderId: order.id,
-        lat,
-        lng,
-        heading: heading || 0,
-        updatedAt: new Date().toISOString()
-      });
     });
   });
 

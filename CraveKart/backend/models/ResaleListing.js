@@ -27,5 +27,6 @@ const resaleListingSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 
-resaleListingSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 86400 });
+// Listings expire logically via status: 'expired' rather than TTL deletion so
+// Order.resaleSourceId references remain intact in historical orders.
 module.exports = mongoose.model('ResaleListing', resaleListingSchema);

@@ -150,25 +150,27 @@ export default function SplashOnboardingPage() {
           </button>
         )}
 
-        <div style={{ marginTop: 28, textAlign: 'center' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 10 }}>
-            INSTANT DEMO LOGIN (4 ROLES)
+        {import.meta.env.DEV && (
+          <div style={{ marginTop: 28, textAlign: 'center' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 10 }}>
+              INSTANT DEMO LOGIN (4 ROLES • DEV ONLY)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('student')}>
+                <GraduationCap size={13} /> Student
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('admin')}>
+                <ShieldCheck size={13} /> Admin
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('volunteer')}>
+                <Bike size={13} /> Volunteer
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('cafe')}>
+                <Store size={13} /> Cafe Owner
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-            <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('student')}>
-              <GraduationCap size={13} /> Student
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('admin')}>
-              <ShieldCheck size={13} /> Admin
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('volunteer')}>
-              <Bike size={13} /> Volunteer
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={() => handleQuickDemo('cafe')}>
-              <Store size={13} /> Cafe Owner
-            </button>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

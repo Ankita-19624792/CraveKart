@@ -560,9 +560,9 @@ const SEED_CAFES = [
 ];
 
 async function seedDatabaseIfEmpty() {
-  // Demo accounts, orders, reviews and resale listings are created only outside production
-  // (or when SEED_DEMO_DATA=true). The demo password can be changed with DEMO_USER_PASSWORD.
-  const seedDemo = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO_DATA === 'true';
+  // Demo accounts, orders, reviews and resale listings are created only in development
+  // (or when SEED_DEMO_DATA=true). Fail-closed when NODE_ENV is unset/production.
+  const seedDemo = process.env.NODE_ENV === 'development' || process.env.SEED_DEMO_DATA === 'true';
   const passwordHash = await bcrypt.hash(process.env.DEMO_USER_PASSWORD || 'Pass@1234', 10);
 
   // 1. Ensure demo users exist for all 4 roles

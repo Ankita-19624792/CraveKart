@@ -54,6 +54,7 @@ const register = async (req, res) => {
       vehicle = 'Campus Cycle',
       role = 'student',
       cafeProfile,
+      volunteerCode,
     } = req.body;
 
     if (!name?.trim() || !email?.trim() || !password) {
@@ -70,6 +71,14 @@ const register = async (req, res) => {
     // Public registration never allows creating an admin account.
     if (!['student', 'cafe_owner', 'volunteer'].includes(normalizedRole)) {
       return res.status(400).json({ message: 'Invalid account role.' });
+    }
+    if (normalizedRole === 'volunteer') {
+      const expectedVolCode = String(process.env.VOLUNTEER_INVITE_CODE || '').trim();
+      if (!expectedVolCode || String(volunteerCode || '').trim() !== expectedVolCode) {
+        return res.status(403).json({
+          message: 'Volunteer registration requires a valid invite code from Campus Admin.',
+        });
+      }
     }
     if (
       normalizedRole === 'cafe_owner' &&
@@ -179,10 +188,10 @@ const login = async (req, res) => {
   }
 };
 
-// Demo login signs a user in WITHOUT a password. It is only for local development and the
-// demo environment: it is off in production unless ALLOW_DEMO_LOGIN=true, and the admin
-// account can never be reached this way in production.
-const isDemoLoginAllowed = () => process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_LOGIN === 'true';
+// Demo login signs a user in WITHOUT a password. Fail-closed unless NODE_ENV==='development'
+// or ALLOW_DEMO_LOGIN==='true'; admin demo login is always blocked in production.
+const isDemoLoginAllowed = () =>
+  process.env.NODE_ENV === 'development' || process.env.ALLOW_DEMO_LOGIN === 'true';
 
 const demoLogin = async (req, res) => {
   try {

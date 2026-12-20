@@ -1,18 +1,24 @@
 """CraveKart - similar dishes (TF-IDF + cosine similarity).
 
-Input : menu_items.csv   (from `node scripts/exportMenu.js`)
-Output: similar_dishes.json  {item_id: [{id, name, cafe, score}, ... top 5]}
-        evaluation.txt       Precision@5 report
+Input : ../backend/menu_items.csv   (from `node scripts/exportMenu.js`)
+Output: ../backend/data/similar_dishes.json  {item_id: [{id, name, cafe, score}, ... top 5]}
+        evaluation.txt                       Precision@5 report
 
 Run:  python build_similar.py
 """
 import json, re
+from pathlib import Path
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+ML_DIR = Path(__file__).resolve().parent
+INPUT_CSV = ML_DIR.parent / "backend" / "menu_items.csv"
+OUTPUT_JSON = ML_DIR.parent / "backend" / "data" / "similar_dishes.json"
+EVAL_TXT = ML_DIR / "evaluation.txt"
+
 TOP_N = 5
-df = pd.read_csv("menu_items.csv").fillna("")
+df = pd.read_csv(INPUT_CSV).fillna("")
 
 def norm_name(s):
     return re.sub(r"[^a-z0-9 ]", "", re.sub(r"\(.*?\)", "", s.lower())).strip()
@@ -52,7 +58,8 @@ for i in range(len(df)):
         for j in picked
     ]
 
-with open("similar_dishes.json", "w", encoding="utf-8") as f:
+OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
+with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
     json.dump(result, f, indent=1, ensure_ascii=False)
 
 # ---- evaluation: Precision@5 = relevant in top 5 / 5
@@ -79,5 +86,5 @@ rep = [f"Dishes: {len(df)}   Cafes: {df['cafe_name'].nunique()}",
        f"Precision@5 = {p5:.3f}  (mean over {len(scores)} dishes)",
        "Relevant = same course (drink/dessert/main/snack) AND same veg/non-veg type.",
        "Category is NOT used as a model feature, so this check is independent of the TF-IDF text."]
-open("evaluation.txt", "w").write("\n".join(rep) + "\n")
+EVAL_TXT.write_text("\n".join(rep) + "\n", encoding="utf-8")
 print("\n".join(rep))

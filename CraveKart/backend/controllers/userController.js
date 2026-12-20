@@ -16,10 +16,43 @@ const updateProfile = async (req, res) => {
     const allowed = ['name', 'college', 'hostel', 'phone', 'favourites', 'favouriteItems', 'addresses'];
     const updates = {};
     for (const key of allowed) {
-      if (req.body[key] !== undefined) {
-        if (['favourites', 'favouriteItems', 'addresses'].includes(key) && !Array.isArray(req.body[key])) {
-          return res.status(400).json({ message: `${key} must be an array.` });
+      if (req.body[key] === undefined) continue;
+      if (key === 'favourites' || key === 'favouriteItems') {
+        if (!Array.isArray(req.body[key]) || req.body[key].length > 100) {
+          return res.status(400).json({ message: `${key} must be an array of at most 100 items.` });
         }
+        const validIds = req.body[key].every(
+          (id) => typeof id === 'string' && id.trim().length > 0 && id.length <= 64
+        );
+        if (!validIds) {
+          return res.status(400).json({ message: `All ${key} entries must be valid string IDs.` });
+        }
+        updates[key] = req.body[key].map((id) => id.trim());
+      } else if (key === 'addresses') {
+        if (!Array.isArray(req.body.addresses) || req.body.addresses.length > 20) {
+          return res.status(400).json({ message: 'addresses must be an array of at most 20 addresses.' });
+        }
+        const cleanedAddresses = [];
+        for (const a of req.body.addresses) {
+          if (!a || typeof a !== 'object') {
+            return res.status(400).json({ message: 'Each address must be an object.' });
+          }
+          const str = (v, max = 120) => String(v || '').trim().slice(0, max);
+          if (!str(a.hostel) && !str(a.label)) {
+            return res.status(400).json({ message: 'Each address requires a label or hostel.' });
+          }
+          cleanedAddresses.push({
+            id: str(a.id || `addr-${Date.now()}`, 64),
+            label: str(a.label, 60),
+            hostel: str(a.hostel, 100),
+            block: str(a.block, 40),
+            room: str(a.room, 40),
+            landmark: str(a.landmark, 120),
+            isDefault: Boolean(a.isDefault),
+          });
+        }
+        updates.addresses = cleanedAddresses;
+      } else {
         updates[key] = typeof req.body[key] === 'string' ? req.body[key].trim() : req.body[key];
       }
     }

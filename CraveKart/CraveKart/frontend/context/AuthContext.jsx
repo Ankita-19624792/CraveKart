@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { authApi, userApi } from '../services/api';
 import { disconnectSocket } from '../services/socket';
 import { loadState, removeState, saveState } from '../services/storageService';
@@ -23,6 +23,8 @@ export function AuthProvider({ children }) {
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(() =>
     loadState('seen_onboarding', false)
   );
+  const userRef = useRef(user);
+  userRef.current = user;
 
   // Verify stored JWT with backend on initial mount
   useEffect(() => {
@@ -123,38 +125,36 @@ export function AuthProvider({ children }) {
 
   const toggleFavouriteCafe = useCallback(
     (cafeId) => {
-      setUser((previous) => {
-        if (!previous) return previous;
-        const current = previous.favourites || [];
-        const favourites = current.includes(cafeId)
-          ? current.filter((id) => id !== cafeId)
-          : [...current, cafeId];
-        const updated = { ...previous, favourites };
-        saveState('auth_user', updated);
-        if (token) {
-          userApi.updateProfile(token, { favourites }).catch(() => {});
-        }
-        return updated;
-      });
+      const currentUser = userRef.current;
+      if (!currentUser) return;
+      const current = currentUser.favourites || [];
+      const favourites = current.includes(cafeId)
+        ? current.filter((id) => id !== cafeId)
+        : [...current, cafeId];
+      const updated = { ...currentUser, favourites };
+      setUser(updated);
+      saveState('auth_user', updated);
+      if (token) {
+        userApi.updateProfile(token, { favourites }).catch(() => {});
+      }
     },
     [token]
   );
 
   const toggleFavouriteItem = useCallback(
     (itemId) => {
-      setUser((previous) => {
-        if (!previous) return previous;
-        const current = previous.favouriteItems || [];
-        const favouriteItems = current.includes(itemId)
-          ? current.filter((id) => id !== itemId)
-          : [...current, itemId];
-        const updated = { ...previous, favouriteItems };
-        saveState('auth_user', updated);
-        if (token) {
-          userApi.updateProfile(token, { favouriteItems }).catch(() => {});
-        }
-        return updated;
-      });
+      const currentUser = userRef.current;
+      if (!currentUser) return;
+      const current = currentUser.favouriteItems || [];
+      const favouriteItems = current.includes(itemId)
+        ? current.filter((id) => id !== itemId)
+        : [...current, itemId];
+      const updated = { ...currentUser, favouriteItems };
+      setUser(updated);
+      saveState('auth_user', updated);
+      if (token) {
+        userApi.updateProfile(token, { favouriteItems }).catch(() => {});
+      }
     },
     [token]
   );
@@ -165,6 +165,12 @@ export function AuthProvider({ children }) {
     setToken(null);
     removeState('auth_user');
     removeState('auth_token');
+    removeState('cart');
+    removeState('notifications');
+    removeState('addresses');
+    removeState('selected_address_id');
+    removeState('verifications');
+    removeState('community_msgs');
   }, []);
 
   return (

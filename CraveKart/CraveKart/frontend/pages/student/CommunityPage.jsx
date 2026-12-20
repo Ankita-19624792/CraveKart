@@ -51,7 +51,7 @@ export default function CommunityPage() {
           <Users size={20} color="var(--color-primary)" /> Campus Food Community
         </h1>
         <p className="section-subtitle">
-          {user?.college || 'IIT Campus North'} • Hostel chat rooms, top rankings &amp; verified food reviews
+          {user?.college || 'IIT Campus North'} • Hostel chat rooms (device-local preview), top rankings &amp; verified food reviews
         </p>
       </div>
       {/* Tabs */}

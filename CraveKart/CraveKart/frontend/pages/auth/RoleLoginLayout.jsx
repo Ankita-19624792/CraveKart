@@ -80,12 +80,13 @@ export default function RoleLoginLayout({
   const { showToast } = useToast();
   const navigate = useNavigate();
 
+  const isDev = import.meta.env.DEV;
   const portal = PORTAL_CARDS.find((p) => p.id === role) || PORTAL_CARDS[0];
   const [mode, setMode] = useState('signin'); // signin | signup
-  const [email, setEmail] = useState(portal.defaultEmail);
-  const [password, setPassword] = useState('Pass@1234');
-  const [phone, setPhone] = useState(portal.defaultPhone);
-  const [adminCode, setAdminCode] = useState('CK-ADMIN-01');
+  const [email, setEmail] = useState(isDev ? portal.defaultEmail : '');
+  const [password, setPassword] = useState(isDev ? 'Pass@1234' : '');
+  const [phone, setPhone] = useState(isDev ? portal.defaultPhone : '');
+  const [volunteerCode, setVolunteerCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -110,14 +111,13 @@ export default function RoleLoginLayout({
       return;
     }
 
-    if (role === 'admin' && !adminCode.trim()) {
-      showToast('Enter your Campus Admin Security Key (e.g. CK-ADMIN-01)', 'error');
-      return;
-    }
-
     if (mode === 'signup') {
       if (!fullName.trim()) {
         showToast('Please enter your full name', 'error');
+        return;
+      }
+      if (role === 'volunteer' && !volunteerCode.trim()) {
+        showToast('Volunteer invite code from Campus Admin is required', 'error');
         return;
       }
       if (role === 'cafe' && (!cafeName.trim() || !fssai.trim())) {
@@ -139,6 +139,7 @@ export default function RoleLoginLayout({
               college: college.trim(),
               hostel: role === 'student' ? hostel.trim() : '',
               vehicle: role === 'volunteer' ? vehicle : undefined,
+              volunteerCode: role === 'volunteer' ? volunteerCode.trim() : undefined,
               role: apiRole,
               ...(role === 'cafe'
                 ? {
@@ -371,18 +372,30 @@ export default function RoleLoginLayout({
                   </div>
                 )}
                 {role === 'volunteer' && (
-                  <div className="form-group">
-                    <label className="form-label">Delivery Mode *</label>
-                    <select
-                      className="form-select"
-                      value={vehicle}
-                      onChange={(e) => setVehicle(e.target.value)}
-                    >
-                      <option value="Campus Cycle">Campus Cycle</option>
-                      <option value="Electric Scooter">Electric Scooter</option>
-                      <option value="Walking Express">Walking Express</option>
-                    </select>
-                  </div>
+                  <>
+                    <div className="form-group">
+                      <label className="form-label">Delivery Mode *</label>
+                      <select
+                        className="form-select"
+                        value={vehicle}
+                        onChange={(e) => setVehicle(e.target.value)}
+                      >
+                        <option value="Campus Cycle">Campus Cycle</option>
+                        <option value="Electric Scooter">Electric Scooter</option>
+                        <option value="Walking Express">Walking Express</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Admin Volunteer Invite Code *</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Enter invite code from Campus Admin"
+                        value={volunteerCode}
+                        onChange={(e) => setVolunteerCode(e.target.value)}
+                      />
+                    </div>
+                  </>
                 )}
                 {role === 'cafe' && (
                   <>
@@ -416,7 +429,7 @@ export default function RoleLoginLayout({
               <input
                 type="email"
                 className="form-input"
-                placeholder={portal.defaultEmail}
+                placeholder={isDev ? portal.defaultEmail : 'name@campus.ac.in'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -444,19 +457,6 @@ export default function RoleLoginLayout({
               />
             </div>
 
-            {role === 'admin' && (
-              <div className="form-group">
-                <label className="form-label">Campus Security Key</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="CK-ADMIN-01"
-                  value={adminCode}
-                  onChange={(e) => setAdminCode(e.target.value)}
-                />
-              </div>
-            )}
-
             <button
               type="submit"
               disabled={submitting}
@@ -474,34 +474,36 @@ export default function RoleLoginLayout({
             </button>
           </form>
 
-          {/* 1-Click Instant Backend Demo Access */}
-          <div
-            style={{
-              marginTop: 16,
-              padding: 12,
-              borderRadius: 10,
-              background: accentSoft,
-              border: `1px dashed ${accent}`,
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 800, color: accent, marginBottom: 4 }}>
-              INSTANT BACKEND DEMO ACCESS
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-              Seeded account: <code>{portal.defaultEmail}</code> / <code>Pass@1234</code>
-            </div>
-            <button
-              type="button"
-              disabled={submitting}
-              className="btn btn-sm btn-block"
-              style={{ background: '#fff', color: accent, border: `1px solid ${accent}` }}
-              onClick={handleQuickDemo}
+          {/* 1-Click Instant Backend Demo Access (Development Only) */}
+          {isDev && (
+            <div
+              style={{
+                marginTop: 16,
+                padding: 12,
+                borderRadius: 10,
+                background: accentSoft,
+                border: `1px dashed ${accent}`,
+                textAlign: 'center',
+              }}
             >
-              <RoleIcon size={15} />
-              <span>Enter Demo {portal.title.replace(' Login', '')} Dashboard</span>
-            </button>
-          </div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: accent, marginBottom: 4 }}>
+                INSTANT BACKEND DEMO ACCESS (DEV ONLY)
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+                Seeded account: <code>{portal.defaultEmail}</code>
+              </div>
+              <button
+                type="button"
+                disabled={submitting}
+                className="btn btn-sm btn-block"
+                style={{ background: '#fff', color: accent, border: `1px solid ${accent}` }}
+                onClick={handleQuickDemo}
+              >
+                <RoleIcon size={15} />
+                <span>Enter Demo {portal.title.replace(' Login', '')} Dashboard</span>
+              </button>
+            </div>
+          )}
 
           {/* Switch to the other 3 login pages */}
           <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--color-border)' }}>
@@ -537,15 +539,15 @@ export default function RoleLoginLayout({
         </div>
       </div>
 
-      <Modal isOpen={forgotOpen} onClose={() => setForgotOpen(false)} title="Reset Password">
+      <Modal isOpen={forgotOpen} onClose={() => setForgotOpen(false)} title="Password Reset">
         <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Enter your registered email to receive a password reset link.
+          Self-service reset emails are not enabled in this build. Please contact your Campus Admin to reset your password.
         </p>
         <div className="form-group">
           <input
             type="email"
             className="form-input"
-            placeholder={portal.defaultEmail}
+            placeholder="name@campus.ac.in"
             value={forgotEmail}
             onChange={(e) => setForgotEmail(e.target.value)}
           />
@@ -553,11 +555,11 @@ export default function RoleLoginLayout({
         <button
           className="btn btn-primary btn-block"
           onClick={() => {
-            showToast('Password reset link sent to your email', 'success');
+            showToast('Password reset requires Campus Admin assistance in this build.', 'info');
             setForgotOpen(false);
           }}
         >
-          Send Reset Link
+          Acknowledge
         </button>
       </Modal>
     </div>

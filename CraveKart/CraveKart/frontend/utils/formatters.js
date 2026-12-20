@@ -59,6 +59,7 @@ export function calculateBillDetails({
   const freeThreshold = 249;
   let deliveryFee = itemTotal >= freeThreshold ? 0 : deliveryFeeBase;
   const platformFee = 5;
+  const isFreeDelivery = coupon?.type === 'free_delivery' || coupon?.discountType === 'free_delivery';
   let discount = 0;
   if (coupon) {
     if (itemTotal >= (coupon.minOrder || 0)) {
@@ -66,20 +67,21 @@ export function calculateBillDetails({
         discount = Math.min(Math.round((itemTotal * coupon.value) / 100), coupon.maxDiscount || 999);
       } else if (coupon.type === 'flat') {
         discount = Math.min(coupon.value, itemTotal);
-      } else if (coupon.type === 'free_delivery') {
+      } else if (isFreeDelivery) {
         discount = deliveryFee;
         deliveryFee = 0;
       }
     }
   }
-  const taxable = Math.max(0, itemTotal - discount);
+  const taxable = isFreeDelivery ? itemTotal : Math.max(0, itemTotal - discount);
   const taxes = Math.round(taxable * 0.05);
-  const prePointsTotal = taxable + deliveryFee + platformFee + taxes + Number(volunteerTip || 0);
-  // 1 Hybe Point = ₹1 discount, max 40% of taxable+fees or ₹50 per order
+  const prePointsBeforeTip = taxable + deliveryFee + platformFee + taxes;
+  const prePointsTotal = prePointsBeforeTip + Number(volunteerTip || 0);
+  // 1 Hybe Point = ₹1 discount, max 40% of order total (before tip) or ₹50 per order (matches backend)
   let hybePointsUsed = 0;
   let hybeDiscount = 0;
   if (useHybePoints && availableHybePoints > 0) {
-    const maxDiscountAllowed = Math.floor(prePointsTotal * 0.4);
+    const maxDiscountAllowed = Math.floor(prePointsBeforeTip * 0.4);
     const maxPointsValue = Math.min(Math.floor(availableHybePoints), 50, maxDiscountAllowed, taxable);
     hybeDiscount = Math.max(0, maxPointsValue);
     hybePointsUsed = hybeDiscount;

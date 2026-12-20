@@ -1,10 +1,9 @@
 const Cafe = require('../models/Cafe');
 const Order = require('../models/Order');
 const { getIO } = require('../socket');
+const { generateOrderId, generateOtp, sanitizeOrderForViewer } = require('../utils/orderSanitizer');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const generateOrderId = () => `CK-${Math.floor(100000 + Math.random() * 900000)}`;
-const generateOtp = () => String(Math.floor(1000 + Math.random() * 9000));
 
 const findCafeByIdentifier = async (cafeId) => {
   const clean = String(cafeId || '').trim();
@@ -176,7 +175,7 @@ const getMysteryBags = async (req, res) => {
 
 const claimMysteryBag = async (req, res) => {
   try {
-    const { cafeId, veg, isVegOnly, address, deliveryAddress, paymentMethod } = req.body;
+    const { cafeId, veg, isVegOnly, address, deliveryAddress, paymentMethod, paymentMode = 'online' } = req.body;
     if (!cafeId) {
       return res.status(400).json({ message: 'cafeId is required to claim a mystery bag.' });
     }
@@ -205,8 +204,11 @@ const claimMysteryBag = async (req, res) => {
     const grandTotal = mysteryPrice + deliveryFee;
 
     const resolvedCafeId = cafe.slugId || cafe._id.toString();
-    const chosenMethod = paymentMethod || 'UPI';
-    const isCod = /cod|cash/i.test(String(chosenMethod));
+    const isCod = paymentMode === 'cod';
+    const chosenMethod = isCod
+      ? 'Cash / UPI on Hostel Delivery'
+      : String(paymentMethod || 'UPI').slice(0, 80);
+
     const order = await Order.create({
       id: generateOrderId(),
       cafeId: resolvedCafeId,
@@ -232,12 +234,12 @@ const claimMysteryBag = async (req, res) => {
         grandTotal,
       },
       paymentMethod: chosenMethod,
-      paymentStatus: isCod ? 'cod' : 'SUCCESS',
+      paymentStatus: isCod ? 'cod' : 'PENDING',
       paymentProvider: isCod ? 'cod' : 'mock',
-      paymentTransactionId: isCod ? '' : `DEMO-MYSTERY-${Date.now().toString().slice(-6)}`,
+      paymentTransactionId: '',
       isMockPayment: !isCod,
-      paidAt: isCod ? null : new Date(),
-      status: 'placed',
+      paidAt: null,
+      status: isCod ? 'placed' : 'payment_pending',
       prepMinutes: cafe.deliveryTime || 15,
       deliveryOtp: generateOtp(),
       hybePointsEarned: 0,
@@ -245,22 +247,22 @@ const claimMysteryBag = async (req, res) => {
       isMysteryBox: true,
     });
 
-    const maskedOrder = order.toObject();
-    maskedOrder.items = maskedOrder.items.map((_, idx) => ({
-      name: `Mystery Item #${idx + 1} (Reveals on Delivery!)`,
-      quantity: 1,
-    }));
-
-    const io = getIO();
-    if (io) {
-      io.to(`cafe_${resolvedCafeId}`).emit('order:new', { orderId: order.id, status: order.status, order });
-      io.to('admin_room').emit('order:new', { orderId: order.id, status: order.status, order });
-      io.to(`user_${req.user.id}`).emit('order:new', { orderId: order.id, status: order.status, order: maskedOrder });
+    const studentOrder = sanitizeOrderForViewer(order, 'student', req.user.id);
+    if (isCod) {
+      const io = getIO();
+      if (io) {
+        const staffOrder = sanitizeOrderForViewer(order, 'staff', '');
+        io.to(`cafe_${resolvedCafeId}`).emit('order:new', { orderId: order.id, status: order.status, order: staffOrder });
+        io.to('admin_room').emit('order:new', { orderId: order.id, status: order.status, order: staffOrder });
+        io.to(`user_${req.user.id}`).emit('order:new', { orderId: order.id, status: order.status, order: studentOrder });
+      }
     }
 
     return res.status(201).json({
-      message: 'Mystery bag claimed! Items will reveal on delivery.',
-      order: maskedOrder,
+      message: isCod
+        ? 'Mystery bag claimed! Items will reveal on delivery.'
+        : 'Mystery bag reserved! Complete demo payment to confirm.',
+      order: studentOrder,
     });
   } catch (error) {
     console.error('Claim mystery bag error:', error);
@@ -288,7 +290,9 @@ const getSimilarDishes = async (req, res) => {
   try {
     const itemId = String(req.params.itemId || '').trim();
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 5, 1), 10);
-    const matches = (loadSimilarDishes()[itemId] || []).filter((m) => m.score >= MIN_SIMILARITY).slice(0, limit);
+    const cache = loadSimilarDishes();
+    const rawMatches = Object.hasOwn(cache, itemId) && Array.isArray(cache[itemId]) ? cache[itemId] : [];
+    const matches = rawMatches.filter((m) => m.score >= MIN_SIMILARITY).slice(0, limit);
     if (!matches.length) return res.json({ success: true, itemId, count: 0, similar: [] });
 
     const ids = matches.map((m) => m.id);

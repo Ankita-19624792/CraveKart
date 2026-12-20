@@ -481,7 +481,7 @@ export default function StudentHomePage() {
                 key={sim.id}
                 type="button"
                 className="card"
-                onClick={() => navigate(`/student/restaurant/${sim.cafeId}`)}
+                onClick={() => navigate(`/student/restaurant/${sim.cafeId}?item=${encodeURIComponent(sim.id)}`)}
                 style={{
                   minWidth: 210,
                   padding: 10,

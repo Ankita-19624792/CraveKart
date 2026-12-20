@@ -162,7 +162,7 @@ export default function UnboxingVerificationPage() {
                 marginBottom: 14,
               }}
             >
-              Requested Refund Amount: {formatCurrency(existing.refundAmount)} (Credit to CraveKart Wallet)
+              Requested Refund Amount: {formatCurrency(existing.refundAmount)} (Demo preview saved locally on this device)
             </div>
           )}
           <button

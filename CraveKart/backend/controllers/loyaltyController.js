@@ -112,35 +112,40 @@ const validateLoyalty = async (req, res) => {
 };
 
 const redeemReward = async (req, res) => {
+  let pointsDeducted = false;
+  let rewardCost = 0;
   try {
     const { rewardId } = req.body;
     const reward = REWARD_CATALOG.find((r) => r.id === rewardId);
     if (!reward) {
       return res.status(404).json({ message: 'Reward item not found.' });
     }
+    rewardCost = reward.cost;
 
-    const user = await User.findById(req.user.id);
-    if (!user) return res.status(404).json({ message: 'User not found.' });
-
-    if ((user.hybePoints || 0) < reward.cost) {
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: req.user.id, hybePoints: { $gte: reward.cost } },
+      { $inc: { hybePoints: -reward.cost } },
+      { returnDocument: 'after' }
+    );
+    if (!updatedUser) {
+      const exists = await User.findById(req.user.id).select('hybePoints');
+      if (!exists) return res.status(404).json({ message: 'User not found.' });
       return res.status(400).json({
-        message: `You need ${reward.cost - (user.hybePoints || 0)} more Hybe Points to redeem this reward.`,
+        message: `You need ${reward.cost - (exists.hybePoints || 0)} more Hybe Points to redeem this reward.`,
       });
     }
-
-    user.hybePoints -= reward.cost;
-    await user.save();
+    pointsDeducted = true;
 
     const coupon = await Coupon.create({
       code: generateCouponCode(reward.couponPrefix),
-      userId: user._id,
-      discountType: reward.discountType === 'free_delivery' ? 'flat' : reward.discountType,
+      userId: updatedUser._id,
+      discountType: reward.discountType,
       discountAmount: reward.discountAmount,
       minOrderAmount: reward.minOrderAmount,
     });
 
     const tx = await HybeTransaction.create({
-      userId: user._id,
+      userId: updatedUser._id,
       title: `Redeemed: ${reward.title}`,
       points: -reward.cost,
       type: 'spent',
@@ -148,7 +153,7 @@ const redeemReward = async (req, res) => {
 
     return res.status(201).json({
       message: `Unlocked ${coupon.code}!`,
-      hybePoints: user.hybePoints,
+      hybePoints: updatedUser.hybePoints,
       coupon: formatUserCoupon(coupon),
       transaction: {
         id: tx._id.toString(),
@@ -159,6 +164,9 @@ const redeemReward = async (req, res) => {
       },
     });
   } catch (error) {
+    if (pointsDeducted && rewardCost > 0) {
+      await User.findByIdAndUpdate(req.user.id, { $inc: { hybePoints: rewardCost } }).catch(() => {});
+    }
     console.error('Redeem reward error:', error);
     return res.status(500).json({ message: 'Could not redeem Hybe reward.' });
   }

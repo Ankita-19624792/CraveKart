@@ -156,7 +156,7 @@ export default function VolunteerOrdersPage() {
                             </span>
                           </div>
                           <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>
-                            Doorstep OTP for handover: <strong>{ord.deliveryOtp}</strong>
+                            Ask student for 4-digit doorstep OTP on arrival
                           </div>
                         </div>
                         <a
@@ -310,8 +310,7 @@ export default function VolunteerOrdersPage() {
         title={`Complete Delivery • #${otpOrder?.id || ''}`}
       >
         <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Ask <strong>{otpOrder?.studentName}</strong> for the 4-digit doorstep OTP (
-          <strong>{otpOrder?.deliveryOtp}</strong>).
+          Ask <strong>{otpOrder?.studentName}</strong> for the 4-digit doorstep OTP.
         </p>
         <form onSubmit={handleConfirmOtp}>
           <div className="form-group">

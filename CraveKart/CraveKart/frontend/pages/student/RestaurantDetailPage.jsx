@@ -13,7 +13,7 @@ import {
   Tag,
   ThumbsUp,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet';
 import EmptyState from '../../components/common/EmptyState';
 import FoodImage from '../../components/common/FoodImage';
@@ -31,6 +31,8 @@ import { discoverApi } from '../../services/api';
 import { formatCurrency, formatTimeAgo } from '../../utils/formatters';
 export default function RestaurantDetailPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const requestedItemId = searchParams.get('item') || '';
   const navigate = useNavigate();
   const { cafes, reviews, kitchenGalleries, toggleHelpfulReview } = useData();
   const { user, toggleFavouriteCafe } = useAuth();
@@ -45,6 +47,14 @@ export default function RestaurantDetailPage() {
   const [customiseItem, setCustomiseItem] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
   const [similarDishes, setSimilarDishes] = useState([]);
+
+  useEffect(() => {
+    if (!requestedItemId || !cafe?.menu?.length) return;
+    const target = cafe.menu.find((m) => m.id === requestedItemId);
+    if (target) {
+      setDetailItem(target);
+    }
+  }, [requestedItemId, cafe?.id]);
 
   useEffect(() => {
     if (!detailItem?.id) {
@@ -576,7 +586,7 @@ export default function RestaurantDetailPage() {
                       type="button"
                       onClick={() => {
                         setDetailItem(null);
-                        navigate(`/student/restaurant/${sim.cafeId}`);
+                        navigate(`/student/restaurant/${sim.cafeId}?item=${encodeURIComponent(sim.id)}`);
                       }}
                       style={{
                         textAlign: 'left',

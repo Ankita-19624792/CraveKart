@@ -35,9 +35,13 @@ export default function OrderTrackingPage() {
 
   useEffect(() => {
     const socket = getSocket();
-    if (socket && orderId) {
-      socket.emit('join:order', { orderId });
-    }
+    if (!socket || !orderId) return undefined;
+    const joinOrderRoom = () => socket.emit('join:order', { orderId });
+    if (socket.connected) joinOrderRoom();
+    socket.on('connect', joinOrderRoom);
+    return () => {
+      socket.off('connect', joinOrderRoom);
+    };
   }, [orderId]);
 
   const order = orders.find((o) => o.id === orderId);
@@ -424,8 +428,22 @@ export default function OrderTrackingPage() {
           </button>
         )}
       </div>
-      {/* Volunteer Chat Modal */}
+      {/* Volunteer Chat Modal (Local Demo UI) */}
       <Modal isOpen={chatOpen} onClose={() => setChatOpen(false)} title={`Chat with ${order.volunteer?.name}`}>
+        <div
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            color: '#9A3412',
+            background: '#FFF7ED',
+            border: '1px solid #FDBA74',
+            borderRadius: 8,
+            padding: '6px 10px',
+            marginBottom: 10,
+          }}
+        >
+          Demo preview chat — messages stay locally in this browser.
+        </div>
         <div
           style={{
             maxHeight: 240,
