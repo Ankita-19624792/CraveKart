@@ -1,0 +1,4 @@
+Dishes: 60   Cafes: 18
+Precision@5 = 0.447  (mean over 60 dishes)
+Relevant = same course (drink/dessert/main/snack) AND same veg/non-veg type.
+Category is NOT used as a model feature, so this check is independent of the TF-IDF text.

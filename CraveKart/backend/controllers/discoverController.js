@@ -259,4 +259,59 @@ const claimMysteryBag = async (req, res) => {
   }
 };
 
-module.exports = { searchFoods, getMysteryBags, claimMysteryBag };
+
+// ---- "Because you ordered X": similar dishes (TF-IDF + cosine similarity, built offline) ----
+// data/similar_dishes.json is produced by ml/build_similar.py from the live menu export.
+let similarDishesCache = null;
+const loadSimilarDishes = () => {
+  if (similarDishesCache) return similarDishesCache;
+  try {
+    similarDishesCache = require('../data/similar_dishes.json');
+  } catch (err) {
+    similarDishesCache = {};
+  }
+  return similarDishesCache;
+};
+
+const MIN_SIMILARITY = 0.05; // hide weak matches instead of showing unrelated dishes
+
+const getSimilarDishes = async (req, res) => {
+  try {
+    const itemId = String(req.params.itemId || '').trim();
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 5, 1), 10);
+    const matches = (loadSimilarDishes()[itemId] || []).filter((m) => m.score >= MIN_SIMILARITY).slice(0, limit);
+    if (!matches.length) return res.json({ success: true, itemId, count: 0, similar: [] });
+
+    const ids = matches.map((m) => m.id);
+    const cafes = await Cafe.find({ 'menu.id': { $in: ids }, isActive: { $ne: false } }).lean();
+    const live = new Map();
+    for (const cafe of cafes) {
+      for (const item of cafe.menu || []) {
+        if (ids.includes(item.id)) live.set(item.id, { item, cafe });
+      }
+    }
+
+    const similar = matches
+      .filter((m) => live.has(m.id) && live.get(m.id).item.inStock !== false)
+      .map((m) => {
+        const { item, cafe } = live.get(m.id);
+        return {
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          isVeg: item.isVeg,
+          image: item.image,
+          cafeId: cafe.slugId || String(cafe._id),
+          cafeName: cafe.name,
+          score: m.score,
+          reason: 'Similar flavour and type',
+        };
+      });
+
+    res.json({ success: true, itemId, count: similar.length, similar });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Could not load similar dishes.' });
+  }
+};
+
+module.exports = { searchFoods, getMysteryBags, claimMysteryBag, getSimilarDishes };

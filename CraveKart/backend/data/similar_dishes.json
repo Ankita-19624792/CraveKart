@@ -1,0 +1,1922 @@
+{
+ "F001": [
+  {
+   "id": "item-501",
+   "name": "Double Loaded Farmhouse Pizza",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.065
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.052
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.045
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.042
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.039
+  }
+ ],
+ "F002": [
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.266
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.071
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.053
+  }
+ ],
+ "F003": [
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.295
+  },
+  {
+   "id": "F022",
+   "name": "Veg Fried Rice",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.175
+  },
+  {
+   "id": "item-402",
+   "name": "Steaming Idli Vada Combo",
+   "cafe": "South Spice Express",
+   "score": 0.138
+  },
+  {
+   "id": "F012",
+   "name": "Veg Sandwich",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.069
+  }
+ ],
+ "F004": [
+  {
+   "id": "F026",
+   "name": "Idli Sambar",
+   "cafe": "Dewsis",
+   "score": 0.295
+  },
+  {
+   "id": "F022",
+   "name": "Veg Fried Rice",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.095
+  },
+  {
+   "id": "item-401",
+   "name": "Ghee Podi Masala Dosa",
+   "cafe": "South Spice Express",
+   "score": 0.086
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.076
+  },
+  {
+   "id": "F025",
+   "name": "French Fries",
+   "cafe": "Pizza Slice",
+   "score": 0.066
+  }
+ ],
+ "F005": [
+  {
+   "id": "F031",
+   "name": "Veg Fried Rice",
+   "cafe": "Namaste Tech",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.116
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.07
+  },
+  {
+   "id": "F002",
+   "name": "Cold Coffee",
+   "cafe": "Cafe '96",
+   "score": 0.053
+  }
+ ],
+ "F006": [
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.175
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.096
+  },
+  {
+   "id": "F004",
+   "name": "Dosa",
+   "cafe": "Cafe '96",
+   "score": 0.095
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.066
+  }
+ ],
+ "F007": [
+  {
+   "id": "item-802",
+   "name": "Aloo Pyaz Tandoori Paratha Meal",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.156
+  },
+  {
+   "id": "F009",
+   "name": "Samosa",
+   "cafe": "Raj Canteen",
+   "score": 0.104
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.099
+  },
+  {
+   "id": "F025",
+   "name": "French Fries",
+   "cafe": "Pizza Slice",
+   "score": 0.098
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.081
+  }
+ ],
+ "F008": [
+  {
+   "id": "item-202",
+   "name": "Peri-Peri Cheese Masala Maggi",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.287
+  },
+  {
+   "id": "F020",
+   "name": "Paneer Roll",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.138
+  },
+  {
+   "id": "item-401",
+   "name": "Ghee Podi Masala Dosa",
+   "cafe": "South Spice Express",
+   "score": 0.123
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.114
+  },
+  {
+   "id": "F009",
+   "name": "Samosa",
+   "cafe": "Raj Canteen",
+   "score": 0.084
+  }
+ ],
+ "F009": [
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.104
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.084
+  },
+  {
+   "id": "F025",
+   "name": "French Fries",
+   "cafe": "Pizza Slice",
+   "score": 0.083
+  },
+  {
+   "id": "item-303",
+   "name": "Street Style Hakka Noodles",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.062
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.061
+  }
+ ],
+ "F010": [
+  {
+   "id": "item-501",
+   "name": "Double Loaded Farmhouse Pizza",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.065
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.052
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.045
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.042
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.039
+  }
+ ],
+ "F011": [
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.266
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.071
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.053
+  }
+ ],
+ "F012": [
+  {
+   "id": "F031",
+   "name": "Veg Fried Rice",
+   "cafe": "Namaste Tech",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.116
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.07
+  },
+  {
+   "id": "F002",
+   "name": "Cold Coffee",
+   "cafe": "Cafe '96",
+   "score": 0.053
+  }
+ ],
+ "F013": [
+  {
+   "id": "F026",
+   "name": "Idli Sambar",
+   "cafe": "Dewsis",
+   "score": 0.295
+  },
+  {
+   "id": "F022",
+   "name": "Veg Fried Rice",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.095
+  },
+  {
+   "id": "item-401",
+   "name": "Ghee Podi Masala Dosa",
+   "cafe": "South Spice Express",
+   "score": 0.086
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.076
+  },
+  {
+   "id": "F025",
+   "name": "French Fries",
+   "cafe": "Pizza Slice",
+   "score": 0.066
+  }
+ ],
+ "F014": [
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.295
+  },
+  {
+   "id": "F022",
+   "name": "Veg Fried Rice",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.175
+  },
+  {
+   "id": "item-402",
+   "name": "Steaming Idli Vada Combo",
+   "cafe": "South Spice Express",
+   "score": 0.138
+  },
+  {
+   "id": "F012",
+   "name": "Veg Sandwich",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.069
+  }
+ ],
+ "F015": [
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.144
+  },
+  {
+   "id": "item-102",
+   "name": "Subz Paneer Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.141
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.138
+  },
+  {
+   "id": "item-801",
+   "name": "Student Special Paneer Thali",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.132
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.086
+  }
+ ],
+ "F016": [
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.175
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.096
+  },
+  {
+   "id": "F004",
+   "name": "Dosa",
+   "cafe": "Cafe '96",
+   "score": 0.095
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.066
+  }
+ ],
+ "F017": [
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.273
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.204
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.172
+  },
+  {
+   "id": "item-502",
+   "name": "Nashville Crispy Chicken Burger",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.17
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.15
+  }
+ ],
+ "F018": [
+  {
+   "id": "item-104",
+   "name": "Shahi Gulab Jamun (2 Pcs)",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.269
+  },
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.08
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.071
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.061
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.057
+  }
+ ],
+ "F019": [
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.273
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.204
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.172
+  },
+  {
+   "id": "item-502",
+   "name": "Nashville Crispy Chicken Burger",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.17
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.15
+  }
+ ],
+ "F020": [
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.144
+  },
+  {
+   "id": "item-102",
+   "name": "Subz Paneer Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.141
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.138
+  },
+  {
+   "id": "item-801",
+   "name": "Student Special Paneer Thali",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.132
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.086
+  }
+ ],
+ "F021": [
+  {
+   "id": "item-104",
+   "name": "Shahi Gulab Jamun (2 Pcs)",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.269
+  },
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.08
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.071
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.061
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.057
+  }
+ ],
+ "F022": [
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.175
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.096
+  },
+  {
+   "id": "F004",
+   "name": "Dosa",
+   "cafe": "Cafe '96",
+   "score": 0.095
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.066
+  }
+ ],
+ "F023": [
+  {
+   "id": "item-501",
+   "name": "Double Loaded Farmhouse Pizza",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.065
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.052
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.045
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.042
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.039
+  }
+ ],
+ "F024": [
+  {
+   "id": "F031",
+   "name": "Veg Fried Rice",
+   "cafe": "Namaste Tech",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.116
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.07
+  },
+  {
+   "id": "F002",
+   "name": "Cold Coffee",
+   "cafe": "Cafe '96",
+   "score": 0.053
+  }
+ ],
+ "F025": [
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.098
+  },
+  {
+   "id": "F009",
+   "name": "Samosa",
+   "cafe": "Raj Canteen",
+   "score": 0.083
+  },
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.066
+  },
+  {
+   "id": "F015",
+   "name": "Paneer Roll",
+   "cafe": "Mood Ka Food",
+   "score": 0.034
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.034
+  }
+ ],
+ "F026": [
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.295
+  },
+  {
+   "id": "F022",
+   "name": "Veg Fried Rice",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.175
+  },
+  {
+   "id": "item-402",
+   "name": "Steaming Idli Vada Combo",
+   "cafe": "South Spice Express",
+   "score": 0.138
+  },
+  {
+   "id": "F012",
+   "name": "Veg Sandwich",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.069
+  }
+ ],
+ "F027": [
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.266
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.071
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.053
+  }
+ ],
+ "F028": [
+  {
+   "id": "F026",
+   "name": "Idli Sambar",
+   "cafe": "Dewsis",
+   "score": 0.295
+  },
+  {
+   "id": "F022",
+   "name": "Veg Fried Rice",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.095
+  },
+  {
+   "id": "item-401",
+   "name": "Ghee Podi Masala Dosa",
+   "cafe": "South Spice Express",
+   "score": 0.086
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.076
+  },
+  {
+   "id": "F025",
+   "name": "French Fries",
+   "cafe": "Pizza Slice",
+   "score": 0.066
+  }
+ ],
+ "F029": [
+  {
+   "id": "F031",
+   "name": "Veg Fried Rice",
+   "cafe": "Namaste Tech",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.134
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.116
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.07
+  },
+  {
+   "id": "F002",
+   "name": "Cold Coffee",
+   "cafe": "Cafe '96",
+   "score": 0.053
+  }
+ ],
+ "F030": [
+  {
+   "id": "item-501",
+   "name": "Double Loaded Farmhouse Pizza",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.065
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.052
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.045
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.042
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.039
+  }
+ ],
+ "F031": [
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.206
+  },
+  {
+   "id": "F014",
+   "name": "Idli Sambar",
+   "cafe": "Yamuna Cafe",
+   "score": 0.175
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.096
+  },
+  {
+   "id": "F004",
+   "name": "Dosa",
+   "cafe": "Cafe '96",
+   "score": 0.095
+  },
+  {
+   "id": "F019",
+   "name": "Chicken Biryani",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.066
+  }
+ ],
+ "F032": [
+  {
+   "id": "item-104",
+   "name": "Shahi Gulab Jamun (2 Pcs)",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.269
+  },
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.08
+  },
+  {
+   "id": "F027",
+   "name": "Cold Coffee",
+   "cafe": "Dewsis",
+   "score": 0.071
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.061
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.057
+  }
+ ],
+ "F033": [
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.273
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.204
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.172
+  },
+  {
+   "id": "item-502",
+   "name": "Nashville Crispy Chicken Burger",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.17
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.15
+  }
+ ],
+ "F034": [
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.144
+  },
+  {
+   "id": "item-102",
+   "name": "Subz Paneer Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.141
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.138
+  },
+  {
+   "id": "item-801",
+   "name": "Student Special Paneer Thali",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.132
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.086
+  }
+ ],
+ "F035": [
+  {
+   "id": "F037",
+   "name": "Cold Coffee",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.066
+  },
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.058
+  },
+  {
+   "id": "F021",
+   "name": "Gulab Jamun",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.057
+  },
+  {
+   "id": "F024",
+   "name": "Veg Sandwich",
+   "cafe": "Pizza Slice",
+   "score": 0.041
+  }
+ ],
+ "F036": [
+  {
+   "id": "F037",
+   "name": "Cold Coffee",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "item-701",
+   "name": "Belgian Chocolate Brownie Shake",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.094
+  },
+  {
+   "id": "F040",
+   "name": "Lemon Soda",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.066
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.061
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.046
+  }
+ ],
+ "F037": [
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.266
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.071
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.053
+  }
+ ],
+ "F038": [
+  {
+   "id": "F037",
+   "name": "Cold Coffee",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "item-701",
+   "name": "Belgian Chocolate Brownie Shake",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.094
+  },
+  {
+   "id": "F040",
+   "name": "Lemon Soda",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.066
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.061
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.046
+  }
+ ],
+ "F039": [
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.266
+  },
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.223
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.071
+  },
+  {
+   "id": "F029",
+   "name": "Veg Sandwich",
+   "cafe": "Dewsis",
+   "score": 0.053
+  }
+ ],
+ "F040": [
+  {
+   "id": "F037",
+   "name": "Cold Coffee",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.077
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.066
+  },
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.058
+  },
+  {
+   "id": "F021",
+   "name": "Gulab Jamun",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.057
+  },
+  {
+   "id": "F024",
+   "name": "Veg Sandwich",
+   "cafe": "Pizza Slice",
+   "score": 0.041
+  }
+ ],
+ "item-101": [
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.273
+  },
+  {
+   "id": "item-102",
+   "name": "Subz Paneer Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.269
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.131
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.11
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.11
+  }
+ ],
+ "item-102": [
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.269
+  },
+  {
+   "id": "F034",
+   "name": "Paneer Roll",
+   "cafe": "Namaste Tech",
+   "score": 0.141
+  },
+  {
+   "id": "F017",
+   "name": "Chicken Biryani",
+   "cafe": "Mood Ka Food",
+   "score": 0.118
+  },
+  {
+   "id": "item-801",
+   "name": "Student Special Paneer Thali",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.094
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.059
+  }
+ ],
+ "item-103": [
+  {
+   "id": "item-502",
+   "name": "Nashville Crispy Chicken Burger",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.211
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.204
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.182
+  },
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.131
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.127
+  }
+ ],
+ "item-104": [
+  {
+   "id": "F018",
+   "name": "Gulab Jamun",
+   "cafe": "Mood Ka Food",
+   "score": 0.269
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.074
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.055
+  },
+  {
+   "id": "item-602",
+   "name": "Adrak Elaichi Kulhad Chai (250ml)",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.039
+  },
+  {
+   "id": "F040",
+   "name": "Lemon Soda",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.027
+  }
+ ],
+ "item-201": [
+  {
+   "id": "F039",
+   "name": "Cold Coffee",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.266
+  },
+  {
+   "id": "F032",
+   "name": "Gulab Jamun",
+   "cafe": "Namaste Tech",
+   "score": 0.046
+  },
+  {
+   "id": "item-701",
+   "name": "Belgian Chocolate Brownie Shake",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.044
+  },
+  {
+   "id": "F038",
+   "name": "Mango Shake",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.028
+  },
+  {
+   "id": "F040",
+   "name": "Lemon Soda",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.027
+  }
+ ],
+ "item-202": [
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.287
+  },
+  {
+   "id": "item-401",
+   "name": "Ghee Podi Masala Dosa",
+   "cafe": "South Spice Express",
+   "score": 0.077
+  },
+  {
+   "id": "item-303",
+   "name": "Street Style Hakka Noodles",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.053
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.053
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.049
+  }
+ ],
+ "item-203": [
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.153
+  },
+  {
+   "id": "item-502",
+   "name": "Nashville Crispy Chicken Burger",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.109
+  },
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.081
+  },
+  {
+   "id": "item-202",
+   "name": "Peri-Peri Cheese Masala Maggi",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.049
+  },
+  {
+   "id": "item-802",
+   "name": "Aloo Pyaz Tandoori Paratha Meal",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.048
+  }
+ ],
+ "item-301": [
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.159
+  },
+  {
+   "id": "item-802",
+   "name": "Aloo Pyaz Tandoori Paratha Meal",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.102
+  },
+  {
+   "id": "F031",
+   "name": "Veg Fried Rice",
+   "cafe": "Namaste Tech",
+   "score": 0.096
+  },
+  {
+   "id": "F012",
+   "name": "Veg Sandwich",
+   "cafe": "Yamuna Cafe",
+   "score": 0.07
+  },
+  {
+   "id": "item-104",
+   "name": "Shahi Gulab Jamun (2 Pcs)",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.055
+  }
+ ],
+ "item-302": [
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.172
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.159
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.127
+  },
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.11
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.095
+  }
+ ],
+ "item-303": [
+  {
+   "id": "item-501",
+   "name": "Double Loaded Farmhouse Pizza",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.079
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.068
+  },
+  {
+   "id": "F009",
+   "name": "Samosa",
+   "cafe": "Raj Canteen",
+   "score": 0.062
+  },
+  {
+   "id": "item-202",
+   "name": "Peri-Peri Cheese Masala Maggi",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.053
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.036
+  }
+ ],
+ "item-401": [
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.123
+  },
+  {
+   "id": "F028",
+   "name": "Dosa",
+   "cafe": "Dewsis",
+   "score": 0.086
+  },
+  {
+   "id": "item-202",
+   "name": "Peri-Peri Cheese Masala Maggi",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.077
+  },
+  {
+   "id": "F009",
+   "name": "Samosa",
+   "cafe": "Raj Canteen",
+   "score": 0.059
+  },
+  {
+   "id": "item-801",
+   "name": "Student Special Paneer Thali",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.057
+  }
+ ],
+ "item-402": [
+  {
+   "id": "F003",
+   "name": "Idli Sambar",
+   "cafe": "Cafe '96",
+   "score": 0.138
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.029
+  },
+  {
+   "id": "item-802",
+   "name": "Aloo Pyaz Tandoori Paratha Meal",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.028
+  },
+  {
+   "id": "F031",
+   "name": "Veg Fried Rice",
+   "cafe": "Namaste Tech",
+   "score": 0.028
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.027
+  }
+ ],
+ "item-501": [
+  {
+   "id": "item-303",
+   "name": "Street Style Hakka Noodles",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.079
+  },
+  {
+   "id": "F023",
+   "name": "Margherita Pizza",
+   "cafe": "Pizza Slice",
+   "score": 0.065
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.053
+  },
+  {
+   "id": "item-702",
+   "name": "Bombay Grilled Cheese Sandwich",
+   "cafe": "Campus Bakehouse & Shakes",
+   "score": 0.034
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.032
+  }
+ ],
+ "item-502": [
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.211
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.17
+  },
+  {
+   "id": "item-601",
+   "name": "Double Egg Bhurji Kathi Roll",
+   "cafe": "Chai Sutta & Rolls",
+   "score": 0.109
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.109
+  },
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.109
+  }
+ ],
+ "item-601": [
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.182
+  },
+  {
+   "id": "F033",
+   "name": "Chicken Biryani",
+   "cafe": "Namaste Tech",
+   "score": 0.15
+  },
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.11
+  },
+  {
+   "id": "item-502",
+   "name": "Nashville Crispy Chicken Burger",
+   "cafe": "The Night Owl Pizza & Burgers",
+   "score": 0.109
+  },
+  {
+   "id": "item-302",
+   "name": "Steamed Chicken Juicy Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.095
+  }
+ ],
+ "item-602": [
+  {
+   "id": "item-104",
+   "name": "Shahi Gulab Jamun (2 Pcs)",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.039
+  },
+  {
+   "id": "F021",
+   "name": "Gulab Jamun",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.026
+  },
+  {
+   "id": "F040",
+   "name": "Lemon Soda",
+   "cafe": "Desh Raj Juice Corner",
+   "score": 0.022
+  },
+  {
+   "id": "item-101",
+   "name": "Hyderabadi Chicken Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.018
+  },
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.018
+  }
+ ],
+ "item-701": [
+  {
+   "id": "F036",
+   "name": "Mango Shake",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.094
+  },
+  {
+   "id": "item-201",
+   "name": "Classic Iced Cold Coffee",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.044
+  },
+  {
+   "id": "F021",
+   "name": "Gulab Jamun",
+   "cafe": "Aunty's Kitchen",
+   "score": 0.03
+  },
+  {
+   "id": "F035",
+   "name": "Lemon Soda",
+   "cafe": "Abhay Narayan Juice Corner",
+   "score": 0.026
+  },
+  {
+   "id": "item-104",
+   "name": "Shahi Gulab Jamun (2 Pcs)",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.021
+  }
+ ],
+ "item-702": [
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.153
+  },
+  {
+   "id": "F024",
+   "name": "Veg Sandwich",
+   "cafe": "Pizza Slice",
+   "score": 0.116
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.055
+  },
+  {
+   "id": "item-202",
+   "name": "Peri-Peri Cheese Masala Maggi",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.053
+  },
+  {
+   "id": "F030",
+   "name": "Margherita Pizza",
+   "cafe": "Dewsis",
+   "score": 0.042
+  }
+ ],
+ "item-801": [
+  {
+   "id": "F034",
+   "name": "Paneer Roll",
+   "cafe": "Namaste Tech",
+   "score": 0.132
+  },
+  {
+   "id": "item-102",
+   "name": "Subz Paneer Dum Biryani",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.094
+  },
+  {
+   "id": "F008",
+   "name": "Masala Maggi",
+   "cafe": "Raj Canteen",
+   "score": 0.077
+  },
+  {
+   "id": "item-802",
+   "name": "Aloo Pyaz Tandoori Paratha Meal",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.071
+  },
+  {
+   "id": "item-401",
+   "name": "Ghee Podi Masala Dosa",
+   "cafe": "South Spice Express",
+   "score": 0.057
+  }
+ ],
+ "item-802": [
+  {
+   "id": "F007",
+   "name": "Aloo Paratha",
+   "cafe": "Raj Canteen",
+   "score": 0.156
+  },
+  {
+   "id": "item-301",
+   "name": "Tandoori Kurkure Veg Momos (8 Pcs)",
+   "cafe": "Wok & Momo Corner",
+   "score": 0.102
+  },
+  {
+   "id": "item-801",
+   "name": "Student Special Paneer Thali",
+   "cafe": "Punjabi Dhaba Point",
+   "score": 0.071
+  },
+  {
+   "id": "item-203",
+   "name": "Crispy Aloo Tikki Cheese Burger",
+   "cafe": "Nescafe Campus Hub",
+   "score": 0.048
+  },
+  {
+   "id": "item-103",
+   "name": "Crispy Chicken Tikka Roll",
+   "cafe": "Biryani Blues Canteen",
+   "score": 0.04
+  }
+ ]
+}
