@@ -171,12 +171,10 @@ export default function VolunteerOrdersPage() {
                         </a>
                       </div>
 
-                      {/* Interactive Campus Map */}
                       <div style={{ marginBottom: 14 }}>
                         <CampusRouteMap order={ord} distanceLabel={cafeObj?.distance || '0.4 km'} />
                       </div>
 
-                      {/* What is the order + Pickup & Drop */}
                       <div
                         style={{
                           display: 'grid',
@@ -217,7 +215,6 @@ export default function VolunteerOrdersPage() {
                         </div>
                       </div>
 
-                      {/* Delivery Step Actions */}
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {['accepted', 'preparing', 'ready'].includes(ord.status) && (
                           ord.status === 'ready' ? (
