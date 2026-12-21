@@ -38,11 +38,3 @@ Returns recommended dishes similar to a given menu item (used for the **"Because
 
 ---
 
-### **How to push this to GitHub**
-1. Open your existing `API_DOCS.md` file in VS Code / Notepad and paste the section above at the bottom (or top).
-2. Run these commands in `C:\Users\ASUS\CraveKart`:
-   ```powershell
-   git add .
-   git commit -m "Update API_DOCS.md with live URLs, env vars, and ML endpoint"
-   git pull --no-rebase origin integrated
-   git push
