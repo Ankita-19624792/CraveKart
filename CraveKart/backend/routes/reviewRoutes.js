@@ -7,6 +7,6 @@ const { listReviews, createReview, replyToReview, markHelpful } = require('../co
 router.get('/', listReviews);
 router.post('/', authMiddleware, createReview);
 router.post('/:reviewId/reply', authMiddleware, authorizeRoles('cafe_owner', 'admin'), replyToReview);
-router.post('/:reviewId/helpful', markHelpful);
+router.post('/:reviewId/helpful', authMiddleware, markHelpful);
 
 module.exports = router;

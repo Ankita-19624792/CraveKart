@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const User = require('../models/User');
 const Cafe = require('../models/Cafe');
 const bcrypt = require('bcryptjs');
@@ -27,6 +28,9 @@ const publicUser = (user, cafe = null) => ({
   fssai: cafe ? cafe.fssai : '',
   hybePoints: user.hybePoints ?? 0,
   completedOrdersCount: user.completedOrdersCount ?? 0,
+  favourites: Array.isArray(user.favourites) ? user.favourites : ['cafe-1', 'cafe-4'],
+  favouriteItems: Array.isArray(user.favouriteItems) ? user.favouriteItems : ['item-101', 'item-201'],
+  addresses: Array.isArray(user.addresses) ? user.addresses : [],
   preferences: user.preferences,
 });
 
@@ -51,9 +55,10 @@ const register = async (req, res) => {
       vehicle = 'Campus Cycle',
       role = 'student',
       cafeProfile,
+      volunteerCode,
     } = req.body;
 
-    if (!name?.trim() || !email?.trim() || !password) {
+    if (!name?.trim() || !email?.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Name, email and password are required.' });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -67,6 +72,14 @@ const register = async (req, res) => {
     // Public registration never allows creating an admin account.
     if (!['student', 'cafe_owner', 'volunteer'].includes(normalizedRole)) {
       return res.status(400).json({ message: 'Invalid account role.' });
+    }
+    if (normalizedRole === 'volunteer') {
+      const expectedVolCode = String(process.env.VOLUNTEER_INVITE_CODE || '').trim();
+      if (!expectedVolCode || String(volunteerCode || '').trim() !== expectedVolCode) {
+        return res.status(403).json({
+          message: 'Volunteer registration requires a valid invite code from Campus Admin.',
+        });
+      }
     }
     if (
       normalizedRole === 'cafe_owner' &&
@@ -84,7 +97,7 @@ const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const cafeSlugId =
-      normalizedRole === 'cafe_owner' ? `cafe-${Date.now().toString().slice(-5)}` : '';
+      normalizedRole === 'cafe_owner' ? `cafe-${crypto.randomBytes(4).toString('hex')}` : '';
 
     createdUser = await User.create({
       name: name.trim(),
@@ -144,7 +157,7 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password, expectedRole } = req.body;
-    if (!email?.trim() || !password) {
+    if (!email?.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Email and password are required.' });
     }
     const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
@@ -176,10 +189,10 @@ const login = async (req, res) => {
   }
 };
 
-// Demo login signs a user in WITHOUT a password. It is only for local development and the
-// demo environment: it is off in production unless ALLOW_DEMO_LOGIN=true, and the admin
-// account can never be reached this way in production.
-const isDemoLoginAllowed = () => process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_LOGIN === 'true';
+// Demo login signs a user in WITHOUT a password. Fail-closed unless NODE_ENV==='development'
+// or ALLOW_DEMO_LOGIN==='true'; admin demo login is always blocked in production.
+const isDemoLoginAllowed = () =>
+  process.env.NODE_ENV === 'development' || process.env.ALLOW_DEMO_LOGIN === 'true';
 
 const demoLogin = async (req, res) => {
   try {
@@ -187,7 +200,7 @@ const demoLogin = async (req, res) => {
       return res.status(403).json({ message: 'Demo login is disabled on this server.' });
     }
     const { role = 'student' } = req.body;
-    if (role === 'admin' && process.env.NODE_ENV === 'production') {
+    if (role === 'admin' && process.env.NODE_ENV !== 'development') {
       return res.status(403).json({ message: 'Admin demo login is disabled on this server.' });
     }
     const email = DEMO_EMAIL_BY_ROLE[role];

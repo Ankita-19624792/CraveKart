@@ -119,9 +119,10 @@ export function DataProvider({ children }) {
       setReviews(reviewsRes.reviews || []);
 
       if (token) {
+        const canFetchVolunteers = user?.role === 'admin' || user?.role === 'volunteer';
         const [ordersRes, volRes, resaleRes, walletRes] = await Promise.all([
           orderApi.list(token),
-          volunteerApi.list(token),
+          canFetchVolunteers ? volunteerApi.list(token) : Promise.resolve({ volunteers: [] }),
           resaleApi.list(token),
           loyaltyApi.getWallet(token),
         ]);
@@ -147,6 +148,10 @@ export function DataProvider({ children }) {
         setCoupons([]);
         setHybePoints(0);
         setHybeTransactions([]);
+        setNotifications(INITIAL_NOTIFICATIONS);
+        setVerifications({});
+        setCommunityMessages(INITIAL_COMMUNITY_MESSAGES);
+        setKitchenGalleries(INITIAL_KITCHEN_GALLERIES);
       }
     } catch (err) {
       showToast(err.message || 'Could not sync data from server', 'error');
@@ -508,18 +513,23 @@ export function DataProvider({ children }) {
         setReviews((prev) => [res.review, ...prev]);
       }
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, reviewed: true } : o)));
+      await refreshLoyalty();
       return { newReview: res?.review, bonus: res?.bonus || 10 };
+    },
+    [refreshLoyalty, token]
+  );
+
+  const toggleHelpfulReview = useCallback(
+    async (reviewId) => {
+      if (!token) throw new Error('Please sign in to mark reviews helpful.');
+      const res = await reviewApi.helpful(token, reviewId);
+      if (res?.review) {
+        setReviews((prev) => prev.map((r) => (r.id === reviewId ? res.review : r)));
+      }
+      return res;
     },
     [token]
   );
-
-  const toggleHelpfulReview = useCallback(async (reviewId) => {
-    const res = await reviewApi.helpful(reviewId);
-    if (res?.review) {
-      setReviews((prev) => prev.map((r) => (r.id === reviewId ? res.review : r)));
-    }
-    return res;
-  }, []);
 
   const replyToReview = useCallback(
     async (reviewId, replyText) => {
@@ -593,7 +603,7 @@ export function DataProvider({ children }) {
   );
 
   const quickBuyResaleOrder = useCallback(
-    async (resaleListing, buyerUser, address) => {
+    async (resaleListing, buyerUser, address, paymentMode = 'online') => {
       if (!token) throw new Error('Please sign in to claim a resale meal.');
       const listingId = resaleListing._id || resaleListing.id;
       const res = await resaleApi.claim(token, listingId, {
@@ -601,6 +611,7 @@ export function DataProvider({ children }) {
         studentName: buyerUser?.name,
         studentPhone: buyerUser?.phone,
         paymentMethod: 'UPI • Campus Resale',
+        paymentMode,
       });
       if (res?.order) {
         setOrders((prev) => [res.order, ...prev]);
@@ -612,7 +623,7 @@ export function DataProvider({ children }) {
   );
 
   const claimMysteryBag = useCallback(
-    async ({ cafeId, veg, address, paymentMethod = 'UPI' }) => {
+    async ({ cafeId, veg, address, paymentMethod = 'UPI', paymentMode = 'online' }) => {
       if (!token) throw new Error('Please sign in to claim a mystery bag.');
       const res = await discoverApi.claimMysteryBag(token, {
         cafeId,
@@ -621,6 +632,7 @@ export function DataProvider({ children }) {
         studentName: user?.name,
         studentPhone: user?.phone,
         paymentMethod,
+        paymentMode,
       });
       if (res?.order) {
         setOrders((prev) => [res.order, ...prev]);

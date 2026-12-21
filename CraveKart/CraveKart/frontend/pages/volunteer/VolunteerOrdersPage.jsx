@@ -156,7 +156,7 @@ export default function VolunteerOrdersPage() {
                             </span>
                           </div>
                           <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>
-                            Doorstep OTP for handover: <strong>{ord.deliveryOtp}</strong>
+                            Ask student for 4-digit doorstep OTP on arrival
                           </div>
                         </div>
                         <a
@@ -171,12 +171,10 @@ export default function VolunteerOrdersPage() {
                         </a>
                       </div>
 
-                      {/* Interactive Campus Map */}
                       <div style={{ marginBottom: 14 }}>
                         <CampusRouteMap order={ord} distanceLabel={cafeObj?.distance || '0.4 km'} />
                       </div>
 
-                      {/* What is the order + Pickup & Drop */}
                       <div
                         style={{
                           display: 'grid',
@@ -217,28 +215,35 @@ export default function VolunteerOrdersPage() {
                         </div>
                       </div>
 
-                      {/* Delivery Step Actions */}
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {['accepted', 'preparing', 'ready'].includes(ord.status) && (
-                          <button
-                            className="btn btn-primary btn-block"
-                            onClick={async () => {
-                              try {
-                                await updateOrderStatus(ord.id, 'picked_up');
-                                emitDriverLocation(ord.id, 25.4922, 81.8639, 45);
-                                showToast(`Picked up Order #${ord.id}`, 'success');
-                              } catch (error) {
-                                showToast(error.message || 'Could not update pickup status', 'error');
-                              }
-                            }}
-                          >
-                            <PackageCheck size={16} />
-                            <span>
-                              {ord.status === 'ready'
-                                ? 'Confirm Pickup from Cafe'
-                                : 'Confirm Pickup (Cafe Preparing)'}
-                            </span>
-                          </button>
+                          ord.status === 'ready' ? (
+                            <button
+                              className="btn btn-primary btn-block"
+                              onClick={async () => {
+                                try {
+                                  await updateOrderStatus(ord.id, 'picked_up');
+                                  emitDriverLocation(ord.id, 25.4922, 81.8639, 45);
+                                  showToast(`Picked up Order #${ord.id}`, 'success');
+                                } catch (error) {
+                                  showToast(error.message || 'Could not update pickup status', 'error');
+                                }
+                              }}
+                            >
+                              <PackageCheck size={16} />
+                              <span>Confirm Pickup from Cafe</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              className="btn btn-secondary btn-block"
+                              style={{ opacity: 0.7, cursor: 'not-allowed' }}
+                            >
+                              <PackageCheck size={16} />
+                              <span>Waiting for cafe to mark ready</span>
+                            </button>
+                          )
                         )}
                         {ord.status === 'picked_up' && (
                           <button
@@ -310,8 +315,7 @@ export default function VolunteerOrdersPage() {
         title={`Complete Delivery • #${otpOrder?.id || ''}`}
       >
         <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Ask <strong>{otpOrder?.studentName}</strong> for the 4-digit doorstep OTP (
-          <strong>{otpOrder?.deliveryOtp}</strong>).
+          Ask <strong>{otpOrder?.studentName}</strong> for the 4-digit doorstep OTP.
         </p>
         <form onSubmit={handleConfirmOtp}>
           <div className="form-group">

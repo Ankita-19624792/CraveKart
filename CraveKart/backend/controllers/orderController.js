@@ -1,13 +1,33 @@
 const Order = require('../models/Order');
 const Cafe = require('../models/Cafe');
 const User = require('../models/User');
+const Coupon = require('../models/Coupon');
+const ResaleListing = require('../models/ResaleListing');
 const HybeTransaction = require('../models/HybeTransaction');
 const { getIO } = require('../socket');
 const { validateLoyaltyBenefits, awardLoyaltyOnDelivery } = require('../services/loyaltyService');
 const { createResaleFromCancelledOrder } = require('./resaleController');
+const { generateOrderId, generateOtp, sanitizeOrderForViewer } = require('../utils/orderSanitizer');
 
-const generateOrderId = () => `CK-${Math.floor(100000 + Math.random() * 900000)}`;
-const generateOtp = () => String(Math.floor(1000 + Math.random() * 9000));
+const ALLOWED_TRANSITIONS = {
+  payment_pending: ['cancelled'],
+  placed: ['accepted', 'rejected', 'cancelled'],
+  accepted: ['preparing', 'cancelled'],
+  preparing: ['ready', 'cancelled'],
+  ready: ['picked_up', 'cancelled'],
+  picked_up: ['on_the_way'],
+  on_the_way: ['delivered'],
+  delivered: [],
+  cancelled: [],
+  rejected: [],
+};
+
+const ROLE_ALLOWED_TARGET_STATUSES = {
+  student: ['cancelled'],
+  cafe_owner: ['accepted', 'rejected', 'preparing', 'ready', 'cancelled'],
+  volunteer: ['picked_up', 'on_the_way', 'delivered'],
+  admin: ['accepted', 'rejected', 'preparing', 'ready', 'picked_up', 'on_the_way', 'delivered', 'cancelled'],
+};
 
 const getOwnedCafeIds = async (userId) => {
   const cafes = await Cafe.find({ owner: userId }).select('slugId _id');
@@ -19,30 +39,28 @@ const getOwnedCafeIds = async (userId) => {
   return ids;
 };
 
-const maskMysteryOrderForStudent = (orderDoc, userRole) => {
-  const obj = orderDoc.toObject ? orderDoc.toObject() : { ...orderDoc };
-  if (obj.isMysteryBox && obj.status !== 'delivered' && userRole === 'student') {
-    obj.items = (obj.items || []).map((_, idx) => ({
-      name: `Mystery Item #${idx + 1} (Reveals on Delivery!)`,
-      quantity: 1,
-    }));
-  }
-  return obj;
-};
-
+/**
+ * Emits order lifecycle events via Socket.IO.
+ * Only the student's personal room receives deliveryOtp; staff/cafe/admin/order rooms receive stripped payloads.
+ */
 const emitOrderEvent = (io, eventName, order) => {
   if (!io || !order) return;
-  const payload = { orderId: order.id, status: order.status, order };
-  io.to(`order_${order.id}`).emit(eventName, payload);
-  io.to(`cafe_${order.cafeId}`).emit(eventName, payload);
-  io.to('admin_room').emit(eventName, payload);
-  io.to(`user_${order.studentId}`).emit(eventName, payload);
+  const studentOrder = sanitizeOrderForViewer(order, 'student', order.studentId);
+  const staffOrder = sanitizeOrderForViewer(order, 'staff', '');
+
+  const studentPayload = { orderId: order.id, status: order.status, order: studentOrder };
+  const staffPayload = { orderId: order.id, status: order.status, order: staffOrder };
+
+  io.to(`user_${order.studentId}`).emit(eventName, studentPayload);
+  io.to(`order_${order.id}`).emit(eventName, staffPayload);
+  io.to(`cafe_${order.cafeId}`).emit(eventName, staffPayload);
+  io.to('admin_room').emit(eventName, staffPayload);
   if (
     ['accepted', 'preparing', 'ready', 'picked_up', 'on_the_way', 'delivered', 'cancelled'].includes(
       order.status
     )
   ) {
-    io.to('volunteers_room').emit(eventName, payload);
+    io.to('volunteers_room').emit(eventName, staffPayload);
   }
 };
 
@@ -61,11 +79,13 @@ const listOrders = async (req, res) => {
           { 'volunteer.id': req.user.id },
         ],
       };
+    } else if (req.user.role === 'admin') {
+      filter = { status: { $ne: 'payment_pending' } };
     }
 
     const orders = await Order.find(filter).sort({ createdAt: -1 });
     return res.json({
-      orders: orders.map((o) => maskMysteryOrderForStudent(o, req.user.role)),
+      orders: orders.map((o) => sanitizeOrderForViewer(o, req.user.role, req.user.id)),
     });
   } catch (error) {
     console.error('List orders error:', error);
@@ -73,7 +93,22 @@ const listOrders = async (req, res) => {
   }
 };
 
+const insertOrderWithRetry = async (orderDoc) => {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const doc = await Order.create({ ...orderDoc, id: generateOrderId() });
+      return doc;
+    } catch (err) {
+      if (err.code === 11000 && attempt < 2) continue;
+      throw err;
+    }
+  }
+};
+
 const createOrders = async (req, res) => {
+  let claimedCouponId = null;
+  let deductedPoints = 0;
+
   try {
     const payload = req.body;
     const entries = Array.isArray(payload.orders) ? payload.orders : [payload];
@@ -146,9 +181,10 @@ const createOrders = async (req, res) => {
       }
 
       const resolvedAddons = [];
-      const rawAddonInputs = Array.isArray(rawItem.addons) && rawItem.addons.length > 0
-        ? rawItem.addons
-        : (rawItem.addonNames || []).map((name) => ({ name }));
+      const rawAddonInputs =
+        Array.isArray(rawItem.addons) && rawItem.addons.length > 0
+          ? rawItem.addons
+          : (rawItem.addonNames || []).map((name) => ({ name }));
 
       for (const aInput of rawAddonInputs) {
         const aId = typeof aInput === 'string' ? aInput : aInput.id;
@@ -165,13 +201,17 @@ const createOrders = async (req, res) => {
         }
       }
 
-      const basePrice = Number(menuItem.price || 0);
-      const variantDelta = Number(variantObj?.priceDelta || 0);
+      const basePrice =
+        variantObj && variantObj.price !== undefined && variantObj.price !== null
+          ? Number(variantObj.price)
+          : Number(menuItem.price || 0) + Number(variantObj?.priceDelta || 0);
       const addonsTotal = resolvedAddons.reduce((s, a) => s + Number(a.price || 0), 0);
-      const authoritativeUnitPrice = Math.max(0, basePrice + variantDelta + addonsTotal);
+      const authoritativeUnitPrice = Math.max(0, basePrice + addonsTotal);
 
       verifiedItems.push({
-        lineId: rawItem.lineId || `${cafe.slugId || cafe._id}__${menuItem.id}__${variantObj ? variantObj.id : 'base'}__`,
+        lineId:
+          rawItem.lineId ||
+          `${cafe.slugId || cafe._id}__${menuItem.id}__${variantObj ? variantObj.id : 'base'}__`,
         itemId: menuItem.id,
         name: menuItem.name,
         isVeg: Boolean(menuItem.isVeg),
@@ -224,7 +264,10 @@ const createOrders = async (req, res) => {
     const hybePointsUsed = loyaltyCheck.pointsUsed;
     const hybeDiscount = loyaltyCheck.pointsDiscount;
 
-    const taxable = Math.max(0, itemTotal - couponDisc);
+    // Free delivery waives delivery fee without subtracting delivery fee from taxable food subtotal
+    const taxable = loyaltyCheck.isFreeDelivery
+      ? itemTotal
+      : Math.max(0, itemTotal - couponDisc);
     const taxes = Math.round(taxable * 0.05);
     const grandTotal = Math.max(
       0,
@@ -243,12 +286,11 @@ const createOrders = async (req, res) => {
       grandTotal,
     };
 
-    // Never trust client-supplied paymentStatus or online payment success flags.
-    const isCod =
-      entry.paymentMode === 'cod' || /cod|cash/i.test(String(entry.paymentMethod || ''));
+    // Strict explicit paymentMode check; never trust frontend paymentStatus or free-text regex
+    const isCod = entry.paymentMode === 'cod';
 
-    const orderDoc = {
-      id: entry.id || generateOrderId(),
+    // Always ignore client-supplied entry.id & deliveryOtp; generate server-side
+    const baseOrderDoc = {
       cafeId: cafe.slugId || cafe._id.toString(),
       cafeName: cafe.name,
       cafeLocation: cafe.location || '',
@@ -259,7 +301,9 @@ const createOrders = async (req, res) => {
       items: verifiedItems,
       bill,
       couponCode: couponCode ? String(couponCode).trim().toUpperCase() : null,
-      paymentMethod: entry.paymentMethod || (isCod ? 'Cash / UPI on Hostel Delivery' : 'UPI'),
+      paymentMethod: isCod
+        ? 'Cash / UPI on Hostel Delivery'
+        : String(entry.paymentMethod || 'UPI').slice(0, 80),
       paymentStatus: isCod ? 'cod' : 'PENDING',
       paymentProvider: isCod ? 'cod' : 'mock',
       paymentTransactionId: '',
@@ -276,39 +320,74 @@ const createOrders = async (req, res) => {
       isMysteryBox: Boolean(entry.isMysteryBox),
     };
 
-    const created = await Order.insertMany([orderDoc]);
-
     if (isCod) {
       if (loyaltyCheck.coupon) {
-        loyaltyCheck.coupon.isUsed = true;
-        loyaltyCheck.coupon.usedOnOrderId = created[0].id;
-        await loyaltyCheck.coupon.save();
+        const claimed = await Coupon.findOneAndUpdate(
+          { _id: loyaltyCheck.coupon._id, isUsed: false },
+          { $set: { isUsed: true } },
+          { returnDocument: 'after' }
+        );
+        if (!claimed) {
+          return res.status(409).json({ message: 'Coupon was already redeemed.' });
+        }
+        claimedCouponId = claimed._id;
       }
 
       if (loyaltyCheck.pointsUsed > 0) {
-        await User.findByIdAndUpdate(req.user.id, {
-          $inc: { hybePoints: -loyaltyCheck.pointsUsed },
+        const updatedUser = await User.findOneAndUpdate(
+          { _id: req.user.id, hybePoints: { $gte: loyaltyCheck.pointsUsed } },
+          { $inc: { hybePoints: -loyaltyCheck.pointsUsed } },
+          { returnDocument: 'after' }
+        );
+        if (!updatedUser) {
+          if (claimedCouponId) {
+            await Coupon.findByIdAndUpdate(claimedCouponId, {
+              $set: { isUsed: false, usedOnOrderId: null },
+            }).catch(() => {});
+          }
+          return res.status(400).json({ message: 'Insufficient Hybe Points balance.' });
+        }
+        deductedPoints = loyaltyCheck.pointsUsed;
+      }
+    }
+
+    const savedOrder = await insertOrderWithRetry(baseOrderDoc);
+
+    if (isCod) {
+      if (claimedCouponId) {
+        await Coupon.findByIdAndUpdate(claimedCouponId, {
+          $set: { usedOnOrderId: savedOrder.id },
         });
+      }
+      if (deductedPoints > 0) {
         await HybeTransaction.create({
           userId: req.user.id,
-          title: `Redeemed on Order #${created[0].id}`,
-          points: -loyaltyCheck.pointsUsed,
+          title: `Redeemed on Order #${savedOrder.id}`,
+          points: -deductedPoints,
           type: 'spent',
-          orderId: created[0].id,
+          orderId: savedOrder.id,
         });
       }
 
       const io = getIO();
-      emitOrderEvent(io, 'order:new', created[0]);
+      emitOrderEvent(io, 'order:new', savedOrder);
     }
 
     return res.status(201).json({
       message: isCod
         ? 'Order placed!'
         : 'Order created and awaiting demo payment confirmation.',
-      orders: created,
+      orders: [sanitizeOrderForViewer(savedOrder, req.user.role, req.user.id)],
     });
   } catch (error) {
+    if (claimedCouponId) {
+      await Coupon.findByIdAndUpdate(claimedCouponId, {
+        $set: { isUsed: false, usedOnOrderId: null },
+      }).catch(() => {});
+    }
+    if (deductedPoints > 0) {
+      await User.findByIdAndUpdate(req.user.id, { $inc: { hybePoints: deductedPoints } }).catch(() => {});
+    }
     console.error('Create order error:', error);
     return res.status(400).json({ message: error.message || 'Could not place order.' });
   }
@@ -321,27 +400,82 @@ const applyOrderStatusTransition = async ({
   rejectReason,
   cancelReason,
   otp,
-  actorRole,
 }) => {
-  if (status === 'delivered') {
-    // A volunteer must always prove delivery with the student's OTP (it cannot be skipped).
-    // The error never reveals the real OTP.
-    const missingOtp = actorRole === 'volunteer' && (otp === undefined || String(otp).trim() === '');
-    const wrongOtp = otp !== undefined && String(otp).trim() !== String(order.deliveryOtp);
-    if (missingOtp || wrongOtp) {
-      return { errorStatus: 400, message: 'Incorrect or missing delivery OTP. Ask the student for it.' };
+  const prevStatus = order.status;
+
+  if (status && status !== prevStatus) {
+    const allowedTargets = ALLOWED_TRANSITIONS[prevStatus] || [];
+    if (!allowedTargets.includes(status)) {
+      return {
+        errorStatus: 400,
+        message: `Cannot change order from "${prevStatus}" to "${status}".`,
+      };
     }
   }
 
-  const prevStatus = order.status;
-  if (status) order.status = status;
-  if (prepMinutes !== undefined) order.prepMinutes = prepMinutes;
-  if (rejectReason !== undefined) order.rejectReason = rejectReason;
-  if (cancelReason !== undefined) order.cancelReason = cancelReason;
-  await order.save();
+  if (status === 'delivered') {
+    const cleanExpectedOtp = String(order.deliveryOtp || '').trim();
+    const cleanProvidedOtp = otp !== undefined && otp !== null ? String(otp).trim() : '';
+    const validOtp = Boolean(cleanExpectedOtp) && Boolean(cleanProvidedOtp) && cleanProvidedOtp === cleanExpectedOtp;
+    if (!validOtp) {
+      return {
+        errorStatus: 400,
+        message: 'Incorrect or missing delivery OTP. Ask the student for it.',
+      };
+    }
+  }
+
+  const updates = {};
+  if (status) updates.status = status;
+  if (prepMinutes !== undefined) updates.prepMinutes = prepMinutes;
+  if (rejectReason !== undefined) updates.rejectReason = rejectReason;
+  if (cancelReason !== undefined) updates.cancelReason = cancelReason;
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    { id: order.id, status: prevStatus },
+    { $set: updates },
+    { returnDocument: 'after' }
+  );
+  if (!updatedOrder) {
+    return {
+      errorStatus: 409,
+      message: 'Order status changed concurrently. Please refresh and try again.',
+    };
+  }
+
+  // Refund redeemed Hybe Points & unused coupon when a confirmed order is cancelled or rejected
+  if (
+    ['cancelled', 'rejected'].includes(status) &&
+    prevStatus !== status &&
+    prevStatus !== 'payment_pending'
+  ) {
+    const ptsUsed = Number(updatedOrder.bill?.hybePointsUsed || 0);
+    if (ptsUsed > 0) {
+      await User.findByIdAndUpdate(updatedOrder.studentId, { $inc: { hybePoints: ptsUsed } }).catch(() => {});
+      await HybeTransaction.create({
+        userId: updatedOrder.studentId,
+        title: `Refunded from cancelled Order #${updatedOrder.id}`,
+        points: ptsUsed,
+        type: 'earned',
+        orderId: updatedOrder.id,
+      }).catch(() => {});
+    }
+    await Coupon.findOneAndUpdate(
+      { usedOnOrderId: updatedOrder.id, isUsed: true },
+      { $set: { isUsed: false, usedOnOrderId: null } }
+    ).catch(() => {});
+  }
+
+  // Restore held resale listing if unpaid payment_pending resale order is cancelled
+  if (status === 'cancelled' && prevStatus === 'payment_pending' && updatedOrder.resaleSourceId) {
+    await ResaleListing.findOneAndUpdate(
+      { _id: updatedOrder.resaleSourceId, claimedOrderId: updatedOrder.id, expiresAt: { $gt: new Date() } },
+      { $set: { status: 'available', claimedBy: null, claimedOrderId: null } }
+    ).catch(() => {});
+  }
 
   const io = getIO();
-  emitOrderEvent(io, 'order:updated', order);
+  emitOrderEvent(io, 'order:updated', updatedOrder);
 
   let resale = null;
   if (
@@ -349,20 +483,20 @@ const applyOrderStatusTransition = async ({
     prevStatus !== 'cancelled' &&
     ['accepted', 'preparing', 'ready'].includes(prevStatus)
   ) {
-    resale = await createResaleFromCancelledOrder(order, io);
+    resale = await createResaleFromCancelledOrder(updatedOrder, io);
   }
 
   let loyalty = null;
   if (status === 'delivered' && prevStatus !== 'delivered') {
-    if (order.volunteer?.id) {
-      await User.findByIdAndUpdate(order.volunteer.id, {
+    if (updatedOrder.volunteer?.id) {
+      await User.findByIdAndUpdate(updatedOrder.volunteer.id, {
         $inc: { deliveriesToday: 1, totalDeliveries: 1 },
       }).catch(() => {});
     }
-    loyalty = await awardLoyaltyOnDelivery(order, io);
+    loyalty = await awardLoyaltyOnDelivery(updatedOrder, io);
   }
 
-  return { order, resale, loyalty };
+  return { order: updatedOrder, resale, loyalty };
 };
 
 const updateOrderStatus = async (req, res) => {
@@ -376,13 +510,22 @@ const updateOrderStatus = async (req, res) => {
       return res.status(400).json({ message: 'Complete payment before updating this order.' });
     }
 
-    // Role-based authorization check
+    if (status && status !== order.status) {
+      const roleTargets = ROLE_ALLOWED_TARGET_STATUSES[req.user.role] || [];
+      if (!roleTargets.includes(status)) {
+        return res.status(403).json({
+          message: `Role "${req.user.role}" cannot transition an order to "${status}".`,
+        });
+      }
+    }
+
+    // Role-based resource ownership checks
     if (req.user.role === 'student') {
       if (order.studentId !== req.user.id) {
         return res.status(403).json({ message: 'You can only update your own orders.' });
       }
-      if (status !== 'cancelled' || order.status !== 'placed') {
-        return res.status(403).json({ message: 'Students can only cancel newly placed orders.' });
+      if (status !== 'cancelled' || !['payment_pending', 'placed'].includes(order.status)) {
+        return res.status(403).json({ message: 'Students can only cancel newly placed or pending orders.' });
       }
     } else if (req.user.role === 'cafe_owner') {
       const ownedIds = await getOwnedCafeIds(req.user.id);
@@ -402,7 +545,6 @@ const updateOrderStatus = async (req, res) => {
       rejectReason,
       cancelReason,
       otp,
-      actorRole: req.user.role,
     });
 
     if (outcome.errorStatus) {
@@ -413,7 +555,7 @@ const updateOrderStatus = async (req, res) => {
       message: outcome.resale
         ? `Order #${order.id} cancelled and listed on Campus Resale!`
         : `Order #${order.id} updated.`,
-      order: outcome.order,
+      order: sanitizeOrderForViewer(outcome.order, req.user.role, req.user.id),
       ...(outcome.resale ? { resale: outcome.resale } : {}),
       ...(outcome.loyalty ? { loyalty: outcome.loyalty } : {}),
     });
@@ -428,22 +570,27 @@ const cancelOrder = async (req, res) => {
     const { orderId } = req.params;
     const order = await Order.findOne({ id: orderId });
     if (!order) return res.status(404).json({ message: 'Order not found.' });
-    if (order.status === 'payment_pending' && status !== 'cancelled') {
-      return res.status(400).json({ message: 'Complete payment before updating this order.' });
+
+    if (!['student', 'cafe_owner', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'You are not allowed to cancel orders.' });
     }
 
-    if (req.user.role === 'student' && order.studentId !== req.user.id) {
-      return res.status(403).json({ message: 'You can only cancel your own orders.' });
+    if (req.user.role === 'student') {
+      if (order.studentId !== req.user.id) {
+        return res.status(403).json({ message: 'You can only cancel your own orders.' });
+      }
+      if (!['payment_pending', 'placed'].includes(order.status)) {
+        return res.status(403).json({
+          message: 'Students can only cancel newly placed or pending-payment orders.',
+        });
+      }
     }
+
     if (req.user.role === 'cafe_owner') {
       const ownedIds = await getOwnedCafeIds(req.user.id);
       if (!ownedIds.includes(order.cafeId)) {
         return res.status(403).json({ message: 'You are not authorized to cancel this cafe order.' });
       }
-    }
-    if (!['student', 'cafe_owner', 'admin'].includes(req.user.role)) {
-      // volunteers must not be able to cancel arbitrary orders
-      return res.status(403).json({ message: 'You are not allowed to cancel orders.' });
     }
 
     const cancellable = ['payment_pending', 'placed', 'accepted', 'preparing', 'ready'];
@@ -457,11 +604,15 @@ const cancelOrder = async (req, res) => {
       cancelReason: req.body?.cancelReason || 'Cancelled by user',
     });
 
+    if (outcome.errorStatus) {
+      return res.status(outcome.errorStatus).json({ message: outcome.message });
+    }
+
     return res.json({
       message: outcome.resale
         ? `Order #${order.id} cancelled and listed on Campus Resale!`
         : `Order #${order.id} cancelled.`,
-      order: outcome.order,
+      order: sanitizeOrderForViewer(outcome.order, req.user.role, req.user.id),
       ...(outcome.resale ? { resale: outcome.resale } : {}),
     });
   } catch (error) {
@@ -476,30 +627,55 @@ const assignVolunteer = async (req, res) => {
       return res.status(403).json({ message: 'Only volunteers or admins can claim deliveries.' });
     }
     const { orderId } = req.params;
-    const order = await Order.findOne({ id: orderId });
-    if (!order) return res.status(404).json({ message: 'Order not found.' });
-    if (order.status === 'payment_pending' && status !== 'cancelled') {
-      return res.status(400).json({ message: 'Complete payment before updating this order.' });
-    }
-
-    if (order.volunteer?.id && order.volunteer.id !== req.user.id && req.user.role !== 'admin') {
-      return res.status(409).json({ message: 'Order is already assigned to another volunteer.' });
-    }
+    const assignableStatuses = ['accepted', 'preparing', 'ready'];
 
     const volUser = await User.findById(req.user.id);
-    order.volunteer = {
+    const volunteerInfo = {
       id: req.user.id,
       name: volUser?.name || req.user.name,
-      phone: volUser?.phone || req.body?.phone || '9811223344',
+      phone: volUser?.phone || '',
       rating: volUser?.rating || 4.9,
       vehicle: volUser?.vehicle || 'Campus Cycle',
     };
-    await order.save();
+
+    const filter = {
+      id: orderId,
+      status: { $in: assignableStatuses },
+      ...(req.user.role === 'admin'
+        ? {}
+        : {
+            $or: [
+              { volunteer: null },
+              { 'volunteer.id': { $exists: false } },
+              { 'volunteer.id': req.user.id },
+            ],
+          }),
+    };
+
+    const order = await Order.findOneAndUpdate(
+      filter,
+      { $set: { volunteer: volunteerInfo } },
+      { returnDocument: 'after' }
+    );
+
+    if (!order) {
+      const existing = await Order.findOne({ id: orderId }).select('status volunteer');
+      if (!existing) return res.status(404).json({ message: 'Order not found.' });
+      if (!assignableStatuses.includes(existing.status)) {
+        return res.status(400).json({
+          message: `Cannot assign volunteer while order is ${existing.status}.`,
+        });
+      }
+      return res.status(409).json({ message: 'Order is already assigned to another volunteer.' });
+    }
 
     const io = getIO();
     emitOrderEvent(io, 'order:updated', order);
 
-    return res.json({ message: `Assigned to Order #${order.id}.`, order });
+    return res.json({
+      message: `Assigned to Order #${order.id}.`,
+      order: sanitizeOrderForViewer(order, req.user.role, req.user.id),
+    });
   } catch (error) {
     console.error('Assign volunteer error:', error);
     return res.status(400).json({ message: 'Could not assign volunteer.' });

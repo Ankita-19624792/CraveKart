@@ -32,7 +32,7 @@ const orderSchema = new mongoose.Schema({
   paymentMethod: { type: String, default: 'UPI' },
   paymentStatus: {
     type: String,
-    enum: ['PENDING', 'SUCCESS', 'FAILED', 'cod', 'pending', 'paid', 'failed'],
+    enum: ['PENDING', 'SUCCESS', 'FAILED', 'cod'],
     default: 'PENDING',
     index: true,
   },
@@ -53,7 +53,7 @@ const orderSchema = new mongoose.Schema({
     index: true,
   },
   prepMinutes: { type: Number, default: 15 },
-  deliveryOtp: { type: String, default: '1234' },
+  deliveryOtp: { type: String, default: '' },
   volunteer: {
     id: String,
     name: String,

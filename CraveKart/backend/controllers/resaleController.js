@@ -3,9 +3,7 @@ const Order = require('../models/Order');
 const Cafe = require('../models/Cafe');
 const { calculateDynamicResalePrice } = require('../utils/resalePricing');
 const { getIO } = require('../socket');
-
-const generateOrderId = () => `CK-${Math.floor(100000 + Math.random() * 900000)}`;
-const generateOtp = () => String(Math.floor(1000 + Math.random() * 9000));
+const { generateOrderId, generateOtp, sanitizeOrderForViewer } = require('../utils/orderSanitizer');
 
 const createResaleFromCancelledOrder = async (order, io = getIO(), options = {}) => {
   if (!order) return null;
@@ -21,7 +19,7 @@ const createResaleFromCancelledOrder = async (order, io = getIO(), options = {})
   const freshnessMinutes = options.freshnessMinutes || 30;
   const perishabilityScore = options.perishabilityScore ?? 0.6;
   const computedItemSum = (order.items || []).reduce(
-    (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || it.qty || 1),
+    (sum, it) => sum + Number(it.unitPrice ?? it.price ?? 0) * Number(it.quantity || it.qty || 1),
     0
   );
   const basePrice = Math.max(
@@ -66,10 +64,7 @@ const listResaleMeals = async (req, res) => {
       status: 'available',
       expiresAt: { $gt: now },
     });
-    const nearbyDemand =
-      req.query.demand !== undefined && !Number.isNaN(Number(req.query.demand))
-        ? Number(req.query.demand)
-        : Math.min(1, activeCount / 10);
+    const nearbyDemand = Math.min(1, activeCount / 10);
 
     const listings = await ResaleListing.find({
       status: 'available',
@@ -89,19 +84,24 @@ const listResaleMeals = async (req, res) => {
 };
 
 const claimResaleMeal = async (req, res) => {
+  let claimedListingId = null;
   try {
     const { listingId } = req.params;
     const now = new Date();
-    const nearbyDemand =
-      req.body?.demand !== undefined && !Number.isNaN(Number(req.body.demand))
-        ? Number(req.body.demand)
-        : 0.5;
+
+    // Server-computed demand only (ignore req.body.demand / req.query.demand)
+    const activeCount = await ResaleListing.countDocuments({
+      status: 'available',
+      expiresAt: { $gt: now },
+    });
+    const nearbyDemand = Math.min(1, activeCount / 10);
 
     const listing = await ResaleListing.findOneAndUpdate(
       {
         _id: listingId,
         status: 'available',
         expiresAt: { $gt: now },
+        originalStudentId: { $ne: req.user.id },
       },
       {
         $set: {
@@ -113,11 +113,20 @@ const claimResaleMeal = async (req, res) => {
     );
 
     if (!listing) {
+      const existing = await ResaleListing.findById(listingId).select('originalStudentId status expiresAt');
+      if (existing && String(existing.originalStudentId) === String(req.user.id)) {
+        return res.status(403).json({ message: 'You cannot claim your own cancelled order.' });
+      }
       return res.status(409).json({ message: 'Sorry, this resale meal was already claimed or expired.' });
     }
+    claimedListingId = listing._id;
 
     const pricing = calculateDynamicResalePrice(listing, nearbyDemand);
     const newOrderId = generateOrderId();
+    const isCod = req.body?.paymentMode === 'cod';
+    const chosenMethod = isCod
+      ? 'Cash / UPI on Hostel Delivery'
+      : String(req.body?.paymentMethod || 'UPI • Campus Resale').slice(0, 80);
 
     const order = await Order.create({
       id: newOrderId,
@@ -137,8 +146,13 @@ const claimResaleMeal = async (req, res) => {
         discount: Math.max(0, pricing.basePrice - pricing.resalePrice),
         grandTotal: pricing.resalePrice,
       },
-      paymentMethod: req.body?.paymentMethod || 'UPI',
-      status: 'preparing',
+      paymentMethod: chosenMethod,
+      paymentStatus: isCod ? 'cod' : 'PENDING',
+      paymentProvider: isCod ? 'cod' : 'mock',
+      paymentTransactionId: '',
+      isMockPayment: !isCod,
+      paidAt: null,
+      status: isCod ? 'placed' : 'payment_pending',
       prepMinutes: 10,
       deliveryOtp: generateOtp(),
       hybePointsEarned: 0,
@@ -155,16 +169,29 @@ const claimResaleMeal = async (req, res) => {
         listingId: listing._id.toString(),
         claimedBy: req.user.id,
       });
-      io.to(`cafe_${listing.cafeId}`).emit('order:new', { order });
+      if (isCod) {
+        const staffOrder = sanitizeOrderForViewer(order, 'staff', '');
+        const studentOrder = sanitizeOrderForViewer(order, 'student', req.user.id);
+        io.to(`cafe_${listing.cafeId}`).emit('order:new', { orderId: order.id, status: order.status, order: staffOrder });
+        io.to('admin_room').emit('order:new', { orderId: order.id, status: order.status, order: staffOrder });
+        io.to(`user_${req.user.id}`).emit('order:new', { orderId: order.id, status: order.status, order: studentOrder });
+      }
     }
 
     return res.status(201).json({
-      message: `Resale meal claimed at ${pricing.discountPercent}% off!`,
+      message: isCod
+        ? `Resale meal claimed at ${pricing.discountPercent}% off!`
+        : `Resale meal reserved at ${pricing.discountPercent}% off! Complete demo payment to confirm.`,
       listing,
       pricing,
-      order,
+      order: sanitizeOrderForViewer(order, req.user.role, req.user.id),
     });
   } catch (error) {
+    if (claimedListingId) {
+      await ResaleListing.findByIdAndUpdate(claimedListingId, {
+        $set: { status: 'available', claimedBy: null, claimedOrderId: null },
+      }).catch(() => {});
+    }
     console.error('Claim resale error:', error);
     return res.status(400).json({ message: 'Could not claim resale meal.' });
   }
@@ -176,6 +203,13 @@ const listFromOrder = async (req, res) => {
     const { freshnessMinutes = 30, discountPercent } = req.body || {};
     const order = await Order.findOne({ id: orderId });
     if (!order) return res.status(404).json({ message: 'Order not found.' });
+
+    const resellableStatuses = ['placed', 'accepted', 'preparing', 'ready', 'cancelled'];
+    if (!resellableStatuses.includes(order.status)) {
+      return res.status(400).json({
+        message: `Orders in "${order.status}" state cannot be listed for resale.`,
+      });
+    }
 
     if (req.user.role === 'cafe_owner') {
       const ownedCafe = await Cafe.findOne({

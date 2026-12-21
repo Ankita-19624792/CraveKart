@@ -1,6 +1,9 @@
-git statusCraveKart/CraveKart/.git_backup/
+.vscode/
+CraveKart/CraveKart/.git_backup/
 CraveKart/CraveKart/frontend/node_modules/
 CraveKart/CraveKart/frontend/.env
-CraveKart/backend/.envml/menu_items.csv
-backend/menu_items.csv
+CraveKart/backend/node_modules/
+CraveKart/backend/.env
+CraveKart/ml/menu_items.csv
+CraveKart/backend/menu_items.csv
 menu_items.csv

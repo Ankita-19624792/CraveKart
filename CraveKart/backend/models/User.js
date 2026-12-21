@@ -20,6 +20,22 @@ const userSchema = new mongoose.Schema({
   // Loyalty & Hybe Points
   hybePoints: { type: Number, default: 0, min: 0 },
   completedOrdersCount: { type: Number, default: 0, min: 0 },
+  favourites: { type: [String], default: ['cafe-1', 'cafe-4'] },
+  favouriteItems: { type: [String], default: ['item-101', 'item-201'] },
+  addresses: {
+    type: [
+      {
+        id: String,
+        label: String,
+        hostel: String,
+        block: String,
+        room: String,
+        landmark: String,
+        isDefault: Boolean,
+      },
+    ],
+    default: [],
+  },
   preferences: {
     budget: { type: Number, min: 0, default: null },
     foodType: { type: String, enum: ['veg', 'non-veg', 'both', ''], default: '' },

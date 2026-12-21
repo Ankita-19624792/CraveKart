@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const Cafe = require('../models/Cafe');
 const Restaurant = require('../models/Restaurant');
 const Order = require('../models/Order');
@@ -62,21 +63,90 @@ const toggleCafeOnline = async (req, res) => {
   }
 };
 
+const ALLOWED_MENU_FIELDS = [
+  'name',
+  'price',
+  'category',
+  'description',
+  'isVeg',
+  'inStock',
+  'availableQty',
+  'isBestseller',
+  'image',
+  'variants',
+  'addons',
+  'prepMinutes',
+  'flavourTags',
+  'moodTags',
+];
+
+const pickMenuFields = (body = {}) => {
+  const picked = {};
+  for (const key of ALLOWED_MENU_FIELDS) {
+    if (body[key] !== undefined) {
+      picked[key] = body[key];
+    }
+  }
+  return picked;
+};
+
+const validateVariantsAndAddons = (fields) => {
+  if (fields.variants !== undefined) {
+    if (!Array.isArray(fields.variants)) {
+      return 'Variants must be an array.';
+    }
+    for (const v of fields.variants) {
+      if (!v || typeof v !== 'object' || !String(v.name || '').trim()) {
+        return 'Each variant must have a valid name.';
+      }
+      if (v.price !== undefined && (!Number.isFinite(Number(v.price)) || Number(v.price) < 0)) {
+        return 'Variant price must be non-negative.';
+      }
+      if (v.priceDelta !== undefined && (!Number.isFinite(Number(v.priceDelta)) || Number(v.priceDelta) < 0)) {
+        return 'Variant priceDelta must be non-negative.';
+      }
+    }
+  }
+  if (fields.addons !== undefined) {
+    if (!Array.isArray(fields.addons)) {
+      return 'Addons must be an array.';
+    }
+    for (const a of fields.addons) {
+      if (!a || typeof a !== 'object' || !String(a.name || '').trim()) {
+        return 'Each addon must have a valid name.';
+      }
+      if (!Number.isFinite(Number(a.price)) || Number(a.price) < 0) {
+        return 'Addon price must be a non-negative number.';
+      }
+    }
+  }
+  return null;
+};
+
 const addMenuItem = async (req, res) => {
   try {
     const cafe = await findCafeByParam(req.params.cafeId);
     const access = assertCafeAccess(cafe, req.user);
     if (!access.ok) return res.status(access.status).json({ message: access.message });
 
+    const safeFields = pickMenuFields(req.body);
+    if (!String(safeFields.name || '').trim() || !Number.isFinite(Number(safeFields.price)) || Number(safeFields.price) < 0) {
+      return res.status(400).json({ message: 'Valid item name and non-negative price are required.' });
+    }
+    const nestedErr = validateVariantsAndAddons(safeFields);
+    if (nestedErr) return res.status(400).json({ message: nestedErr });
+
     const newItem = {
-      id: `item-${Date.now()}`,
+      id: `item-${crypto.randomBytes(6).toString('hex')}`,
       rating: 4.5,
       ratingCount: 1,
       inStock: true,
       availableQty: 20,
       variants: [],
       addons: [],
-      ...req.body,
+      ...safeFields,
+      name: String(safeFields.name).trim(),
+      price: Number(safeFields.price),
     };
     cafe.menu.unshift(newItem);
     await cafe.save();
@@ -95,9 +165,16 @@ const updateMenuItem = async (req, res) => {
 
     const idx = cafe.menu.findIndex((m) => m.id === req.params.itemId);
     if (idx === -1) return res.status(404).json({ message: 'Menu item not found.' });
+    const safeFields = pickMenuFields(req.body);
+    if (safeFields.price !== undefined && (!Number.isFinite(Number(safeFields.price)) || Number(safeFields.price) < 0)) {
+      return res.status(400).json({ message: 'Price must be non-negative.' });
+    }
+    const nestedErr = validateVariantsAndAddons(safeFields);
+    if (nestedErr) return res.status(400).json({ message: nestedErr });
     cafe.menu[idx] = {
       ...(cafe.menu[idx].toObject ? cafe.menu[idx].toObject() : cafe.menu[idx]),
-      ...req.body,
+      ...safeFields,
+      ...(safeFields.price !== undefined ? { price: Number(safeFields.price) } : {}),
     };
     await cafe.save();
     return res.json({ message: 'Menu item updated.', item: cafe.menu[idx], cafe: formatCafe(cafe) });
@@ -113,7 +190,11 @@ const deleteMenuItem = async (req, res) => {
     const access = assertCafeAccess(cafe, req.user);
     if (!access.ok) return res.status(access.status).json({ message: access.message });
 
+    const prevCount = cafe.menu.length;
     cafe.menu = cafe.menu.filter((m) => m.id !== req.params.itemId);
+    if (cafe.menu.length === prevCount) {
+      return res.status(404).json({ message: 'Menu item not found.' });
+    }
     await cafe.save();
     return res.json({ message: 'Menu item deleted.', cafe: formatCafe(cafe) });
   } catch (error) {
@@ -146,7 +227,7 @@ const getCafeStats = async (req, res) => {
     });
     const monthlyRevenue = ordersThisMonth
       .filter((o) => !['cancelled', 'rejected'].includes(o.status))
-      .reduce((sum, o) => sum + (o.bill?.itemTotal || o.bill?.grandTotal || 0), 0);
+      .reduce((sum, o) => sum + (o.bill?.grandTotal ?? o.bill?.itemTotal ?? 0), 0);
 
     const avgRating =
       reviews.length > 0

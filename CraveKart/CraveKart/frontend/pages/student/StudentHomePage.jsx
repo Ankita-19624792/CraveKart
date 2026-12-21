@@ -11,6 +11,7 @@ import RestaurantCard from '../../components/food/RestaurantCard';
 import { useCart } from '../../context/CartContext';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
+import { discoverApi } from '../../services/api';
 import { FOOD_CATEGORIES, MOOD_OPTIONS, OFFER_BANNERS } from '../../services/mockData';
 import { formatCurrency } from '../../utils/formatters';
 export default function StudentHomePage() {
@@ -103,6 +104,28 @@ export default function StudentHomePage() {
     [cafes]
   );
   const recentDelivered = orders.filter((o) => o.status === 'delivered').slice(0, 3);
+  const lastOrderedItem = recentDelivered[0]?.items?.[0] || null;
+  const lastOrderedItemId = lastOrderedItem?.itemId || lastOrderedItem?.id || '';
+  const [becauseYouOrdered, setBecauseYouOrdered] = useState([]);
+
+  useEffect(() => {
+    if (!lastOrderedItemId) {
+      setBecauseYouOrdered([]);
+      return;
+    }
+    let active = true;
+    discoverApi
+      .getSimilarDishes(lastOrderedItemId, 5)
+      .then((res) => {
+        if (active) setBecauseYouOrdered(res.similar || []);
+      })
+      .catch(() => {
+        if (active) setBecauseYouOrdered([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [lastOrderedItemId]);
   const handleQuickReorder = (order) => {
     const cafe = cafes.find((c) => c.id === order.cafeId);
     if (!cafe) return;
@@ -437,6 +460,52 @@ export default function StudentHomePage() {
                   <RotateCcw size={13} /> Reorder
                 </button>
               </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {/* ML Similar Dishes Recommendation Strip */}
+      {becauseYouOrdered.length > 0 && lastOrderedItem && (
+        <section style={{ marginBottom: 24 }}>
+          <div className="section-header">
+            <div>
+              <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                Because you ordered {lastOrderedItem.name} <Sparkles size={15} color="var(--color-primary)" />
+              </h2>
+              <p className="section-subtitle">Matched by flavour &amp; dish similarity</p>
+            </div>
+          </div>
+          <div className="no-scrollbar" style={{ display: 'flex', gap: 12, overflowX: 'auto' }}>
+            {becauseYouOrdered.map((sim) => (
+              <button
+                key={sim.id}
+                type="button"
+                className="card"
+                onClick={() => navigate(`/student/restaurant/${sim.cafeId}?item=${encodeURIComponent(sim.id)}`)}
+                style={{
+                  minWidth: 210,
+                  padding: 10,
+                  textAlign: 'left',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <FoodImage
+                  src={sim.image}
+                  alt={sim.name}
+                  style={{ width: 54, height: 54, borderRadius: 10, flexShrink: 0 }}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 130 }}>
+                    {sim.name}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{sim.cafeName}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--color-primary)', marginTop: 2 }}>
+                    {formatCurrency(sim.price)}
+                  </div>
+                </div>
+              </button>
             ))}
           </div>
         </section>

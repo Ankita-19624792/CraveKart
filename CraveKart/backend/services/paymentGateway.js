@@ -1,9 +1,9 @@
 const crypto = require('crypto');
 
 function isMockPaymentAllowed() {
-  const env = String(process.env.NODE_ENV || 'development').trim().toLowerCase();
+  const env = String(process.env.NODE_ENV || '').trim().toLowerCase();
   const allowDemo = String(process.env.ALLOW_DEMO_PAYMENTS || '').trim().toLowerCase() === 'true';
-  return env !== 'production' || allowDemo;
+  return env === 'development' || allowDemo;
 }
 
 function generateMockTransactionId() {

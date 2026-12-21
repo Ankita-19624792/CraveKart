@@ -3,7 +3,7 @@ const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const connectDB = require('./config/db');
 const { seedDatabaseIfEmpty } = require('./config/seedData');
 const { initSocket } = require('./socket');
@@ -22,7 +22,14 @@ app.use(express.json({ limit: '2mb' }));
 
 app.get('/', (req, res) => res.json({ message: 'CraveKart API is running.' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'CraveKart API' }));
-// Slow down password guessing and account spam
+// Global API rate limiter + stricter auth limiter
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.API_RATE_LIMIT) || 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Please slow down.' },
+});
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: Number(process.env.AUTH_RATE_LIMIT) || 30,
@@ -30,6 +37,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many attempts. Please try again in a few minutes.' },
 });
+app.use('/api', apiLimiter);
 app.use('/api/auth', authLimiter, require('./routes/authRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/cafes', require('./routes/cafeRoutes'));

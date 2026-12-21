@@ -15,8 +15,15 @@ const formatVolunteer = (u) => ({
 
 const listVolunteers = async (req, res) => {
   try {
-    const vols = await User.find({ role: 'volunteer' }).sort({ deliveriesToday: -1, createdAt: 1 });
-    return res.json({ volunteers: vols.map(formatVolunteer) });
+    if (req.user.role === 'admin') {
+      const vols = await User.find({ role: 'volunteer' }).sort({ deliveriesToday: -1, createdAt: 1 });
+      return res.json({ volunteers: vols.map(formatVolunteer) });
+    }
+    if (req.user.role === 'volunteer') {
+      const self = await User.findOne({ _id: req.user.id, role: 'volunteer' });
+      return res.json({ volunteers: self ? [formatVolunteer(self)] : [] });
+    }
+    return res.status(403).json({ message: 'Not authorized to list volunteers.' });
   } catch (error) {
     console.error('List volunteers error:', error);
     return res.status(500).json({ message: 'Could not load volunteers.' });

@@ -173,17 +173,19 @@ export default function AuthPage() {
                       <span>Open Login</span>
                       <ArrowRight size={14} />
                     </button>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={(e) =>
-                        handleQuickDemo(e, portal.id, portal.title.replace(' Login', ''))
-                      }
-                      className="btn btn-secondary btn-sm"
-                      title={`Instant 1-click demo ${portal.id} login`}
-                    >
-                      {isBusy ? '...' : 'Demo'}
-                    </button>
+                    {import.meta.env.DEV && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={(e) =>
+                          handleQuickDemo(e, portal.id, portal.title.replace(' Login', ''))
+                        }
+                        className="btn btn-secondary btn-sm"
+                        title={`Instant 1-click demo ${portal.id} login`}
+                      >
+                        {isBusy ? '...' : 'Demo'}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

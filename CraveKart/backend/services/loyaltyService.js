@@ -133,7 +133,9 @@ const validateLoyaltyBenefits = async ({
   pointsToUse = 0,
   itemTotal = 0,
   deliveryFee = 0,
+  excludeOrderId = null,
 }) => {
+  const Order = require('../models/Order');
   const user = await User.findById(userId).select('hybePoints completedOrdersCount');
   if (!user) {
     return { valid: false, status: 404, message: 'User not found.' };
@@ -165,6 +167,33 @@ const validateLoyaltyBenefits = async ({
           valid: false,
           status: 400,
           message: `Minimum food subtotal of ₹${globalPromo.minOrderAmount} required for ${globalPromo.code}.`,
+        };
+      }
+      const orderScopeFilter = {
+        studentId: String(userId),
+        status: { $nin: ['cancelled', 'rejected', 'payment_pending'] },
+        ...(excludeOrderId ? { id: { $ne: excludeOrderId } } : {}),
+      };
+      if (normalized === 'FIRSTBITE') {
+        const hasPriorOrder =
+          Number(user.completedOrdersCount || 0) > 0 || (await Order.exists(orderScopeFilter));
+        if (hasPriorOrder) {
+          return {
+            valid: false,
+            status: 400,
+            message: 'FIRSTBITE is valid on your first CraveKart order only.',
+          };
+        }
+      }
+      const alreadyUsedPromo = await Order.exists({
+        ...orderScopeFilter,
+        couponCode: normalized,
+      });
+      if (alreadyUsedPromo) {
+        return {
+          valid: false,
+          status: 400,
+          message: `Promo code ${normalized} can only be used once per account.`,
         };
       }
       couponDiscount = computeCouponDiscount(globalPromo, subtotal, deliveryFee);
@@ -204,9 +233,14 @@ const validateLoyaltyBenefits = async ({
     }
   }
 
-  const remainingAfterCoupon = Math.max(0, subtotal - couponDiscount);
-  const maxPointsDiscount = Math.min(50, Math.floor((remainingAfterCoupon + Number(deliveryFee || 0)) * 0.4));
-  const pointsDiscount = Math.min(requestedPoints * POINT_VALUE_INR, maxPointsDiscount, remainingAfterCoupon);
+  const isFreeDelivery =
+    appliedCouponMeta?.type === 'free_delivery' || appliedCouponMeta?.discountType === 'free_delivery';
+  const effectiveDeliveryFee = isFreeDelivery ? 0 : Math.max(0, Number(deliveryFee || 0));
+  const taxable = isFreeDelivery ? subtotal : Math.max(0, subtotal - couponDiscount);
+  const taxes = Math.round(taxable * 0.05);
+  const prePointsTotal = taxable + effectiveDeliveryFee + 5 + taxes;
+  const maxPointsDiscount = Math.min(50, Math.floor(prePointsTotal * 0.4), taxable);
+  const pointsDiscount = Math.max(0, Math.min(requestedPoints * POINT_VALUE_INR, maxPointsDiscount));
   const pointsUsed = Math.ceil(pointsDiscount / POINT_VALUE_INR);
 
   return {
@@ -217,7 +251,7 @@ const validateLoyaltyBenefits = async ({
     totalDiscount: pointsDiscount + couponDiscount,
     coupon: validUserCoupon,
     couponMeta: appliedCouponMeta,
-    isFreeDelivery: appliedCouponMeta?.type === 'free_delivery' || appliedCouponMeta?.discountType === 'free_delivery',
+    isFreeDelivery,
   };
 };
 
@@ -229,19 +263,29 @@ const awardLoyaltyOnDelivery = async (order, io = null) => {
     return null;
   }
 
-  const user = await User.findById(order.studentId);
-  if (!user) return null;
-
+  const Order = require('../models/Order');
   const baseSubtotal = Number(order.bill?.itemTotal ?? order.bill?.grandTotal ?? 0);
   const pointsEarned = baseSubtotal > 0 ? Math.max(1, Math.round(baseSubtotal * POINTS_EARN_RATE)) : 0;
 
-  user.hybePoints = Number(user.hybePoints || 0) + pointsEarned;
-  user.completedOrdersCount = Number(user.completedOrdersCount || 0) + 1;
-  await user.save();
+  // Atomically claim the one-time delivery reward lock on Order first
+  const claimedOrder = await Order.findOneAndUpdate(
+    { id: order.id, loyaltyRewarded: false },
+    { $set: { loyaltyRewarded: true, hybePointsEarned: pointsEarned } },
+    { returnDocument: 'after' }
+  );
+  if (!claimedOrder) {
+    return null;
+  }
+
+  const user = await User.findByIdAndUpdate(
+    order.studentId,
+    { $inc: { hybePoints: pointsEarned, completedOrdersCount: 1 } },
+    { returnDocument: 'after' }
+  );
+  if (!user) return null;
 
   order.hybePointsEarned = pointsEarned;
   order.loyaltyRewarded = true;
-  await order.save();
 
   if (pointsEarned > 0) {
     await HybeTransaction.create({

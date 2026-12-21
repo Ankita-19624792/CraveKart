@@ -162,9 +162,9 @@ export default function LocationHeader() {
               </button>
             </nav>
           )}
-          {/* Right Actions: Role Switcher, Bell, Profile */}
+          {/* Right Actions: Role Switcher (dev only), Bell, Profile */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
-            {user && (
+            {import.meta.env.DEV && user && (
               <select
                 aria-label="Demo role switcher"
                 value={user.role}

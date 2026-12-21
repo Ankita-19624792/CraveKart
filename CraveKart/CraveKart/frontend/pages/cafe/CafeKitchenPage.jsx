@@ -78,7 +78,7 @@ export default function CafeKitchenPage() {
                 Kitchen Transparency Gallery • {cafe.name}
               </h1>
               <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                Build student trust by sharing fresh prep-area and hygiene photos weekly
+                Build student trust by sharing fresh prep-area and hygiene photos (device-local preview)
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

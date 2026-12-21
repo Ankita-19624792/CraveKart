@@ -74,7 +74,9 @@ export default function ProfilePage() {
           }}
         >
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontWeight: 800, fontSize: 18 }}>{orders.length}</div>
+            <div style={{ fontWeight: 800, fontSize: 18 }}>
+              {orders.filter((o) => o.status !== 'payment_pending').length}
+            </div>
             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Orders</div>
           </div>
           <div style={{ textAlign: 'center' }}>

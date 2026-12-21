@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Camera,
@@ -9,10 +9,11 @@ import {
   MapPin,
   Menu as MenuIcon,
   ShieldCheck,
+  Sparkles,
   Tag,
   ThumbsUp,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet';
 import EmptyState from '../../components/common/EmptyState';
 import FoodImage from '../../components/common/FoodImage';
@@ -26,9 +27,12 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
+import { discoverApi } from '../../services/api';
 import { formatCurrency, formatTimeAgo } from '../../utils/formatters';
 export default function RestaurantDetailPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const requestedItemId = searchParams.get('item') || '';
   const navigate = useNavigate();
   const { cafes, reviews, kitchenGalleries, toggleHelpfulReview } = useData();
   const { user, toggleFavouriteCafe } = useAuth();
@@ -42,6 +46,34 @@ export default function RestaurantDetailPage() {
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [customiseItem, setCustomiseItem] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
+  const [similarDishes, setSimilarDishes] = useState([]);
+
+  useEffect(() => {
+    if (!requestedItemId || !cafe?.menu?.length) return;
+    const target = cafe.menu.find((m) => m.id === requestedItemId);
+    if (target) {
+      setDetailItem(target);
+    }
+  }, [requestedItemId, cafe?.id]);
+
+  useEffect(() => {
+    if (!detailItem?.id) {
+      setSimilarDishes([]);
+      return;
+    }
+    let active = true;
+    discoverApi
+      .getSimilarDishes(detailItem.id, 4)
+      .then((res) => {
+        if (active) setSimilarDishes(res.similar || []);
+      })
+      .catch(() => {
+        if (active) setSimilarDishes([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [detailItem?.id]);
   const cafeReviews = useMemo(
     () => reviews.filter((r) => r.cafeId === id),
     [reviews, id]
@@ -542,6 +574,49 @@ export default function RestaurantDetailPage() {
             >
               Add to Cart
             </button>
+            {similarDishes.length > 0 && (
+              <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, marginBottom: 10 }}>
+                  <Sparkles size={14} color="var(--color-primary)" /> Similar Dishes You Might Like
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  {similarDishes.map((sim) => (
+                    <button
+                      key={sim.id}
+                      type="button"
+                      onClick={() => {
+                        setDetailItem(null);
+                        navigate(`/student/restaurant/${sim.cafeId}?item=${encodeURIComponent(sim.id)}`);
+                      }}
+                      style={{
+                        textAlign: 'left',
+                        padding: 8,
+                        borderRadius: 10,
+                        border: '1px solid var(--color-border)',
+                        background: 'var(--color-bg-subtle)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <FoodImage
+                        src={sim.image}
+                        alt={sim.name}
+                        style={{ width: 42, height: 42, borderRadius: 8, flexShrink: 0 }}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {sim.name}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                          {sim.cafeName} • {formatCurrency(sim.price)}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Modal>

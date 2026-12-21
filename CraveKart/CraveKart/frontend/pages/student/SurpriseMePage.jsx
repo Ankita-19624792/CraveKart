@@ -144,9 +144,14 @@ export default function SurpriseMePage() {
         veg: diet === 'veg',
         address: selectedAddress,
       });
-      showToast(res.message || 'Mystery Bag claimed!', 'success');
-      if (res.order?.id) {
-        navigate(`/student/order-confirmed/${res.order.id}`);
+      if (res.order?.status === 'payment_pending') {
+        showToast('Mystery Bag reserved! Complete demo payment to confirm.', 'info');
+        navigate(`/student/payment?orderId=${res.order.id}`);
+      } else {
+        showToast(res.message || 'Mystery Bag claimed!', 'success');
+        if (res.order?.id) {
+          navigate(`/student/order-confirmed/${res.order.id}`);
+        }
       }
     } catch (error) {
       showToast(error.message || 'Could not claim mystery bag', 'error');

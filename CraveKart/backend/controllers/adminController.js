@@ -1,6 +1,7 @@
 const Cafe = require('../models/Cafe');
 const Order = require('../models/Order');
 const User = require('../models/User');
+const { sanitizeOrderForViewer } = require('../utils/orderSanitizer');
 
 const LIVE_STATUSES = ['placed', 'accepted', 'preparing', 'ready', 'picked_up', 'on_the_way'];
 
@@ -16,7 +17,7 @@ const getAdminOverview = async (req, res) => {
     const deliveredOrders = orders.filter((o) => o.status === 'delivered');
     const totalRevenue = orders
       .filter((o) => !['cancelled', 'rejected'].includes(o.status))
-      .reduce((sum, o) => sum + (o.bill?.grandTotal || 0), 0);
+      .reduce((sum, o) => sum + (o.bill?.grandTotal ?? o.bill?.itemTotal ?? 0), 0);
 
     const activeVolunteers = volunteers.filter((v) => v.isOnline);
 
@@ -39,7 +40,7 @@ const getAdminOverview = async (req, res) => {
       if (LIVE_STATUSES.includes(o.status)) entry.liveOrders += 1;
       if (o.status === 'delivered') entry.deliveredOrders += 1;
       if (!['cancelled', 'rejected'].includes(o.status)) {
-        entry.revenue += o.bill?.grandTotal || o.bill?.itemTotal || 0;
+        entry.revenue += o.bill?.grandTotal ?? o.bill?.itemTotal ?? 0;
       }
     });
 
@@ -56,7 +57,7 @@ const getAdminOverview = async (req, res) => {
       totalVolunteersCount: volunteers.length,
       topRestaurant: restaurantLeaderboard[0] || null,
       restaurantLeaderboard,
-      liveOrders,
+      liveOrders: liveOrders.map((o) => sanitizeOrderForViewer(o, req.user.role, req.user.id)),
       volunteers: volunteers.map((v) => ({
         id: v._id.toString(),
         name: v.name,

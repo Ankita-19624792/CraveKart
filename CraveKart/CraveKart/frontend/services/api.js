@@ -70,7 +70,8 @@ export const reviewApi = {
       token,
       body: { replyText },
     }),
-  helpful: (reviewId) => apiRequest(`/api/reviews/${reviewId}/helpful`, { method: 'POST' }),
+  helpful: (token, reviewId) =>
+    apiRequest(`/api/reviews/${reviewId}/helpful`, { method: 'POST', token }),
 };
 
 export const volunteerApi = {
@@ -101,6 +102,8 @@ export const discoverApi = {
     const qs = sp.toString();
     return apiRequest(`/api/discover/mystery${qs ? `?${qs}` : ''}`);
   },
+  getSimilarDishes: (itemId, limit = 4) =>
+    apiRequest(`/api/discover/similar/${encodeURIComponent(itemId)}?limit=${limit}`),
   claimMysteryBag: (token, body) =>
     apiRequest('/api/discover/mystery/claim', { method: 'POST', token, body }),
 };

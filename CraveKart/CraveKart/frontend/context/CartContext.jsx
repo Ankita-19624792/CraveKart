@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '../components/common/Modal';
+import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import { loadState, saveState } from '../services/storageService';
 import { calculateBillDetails, calculateItemUnitPrice } from '../utils/formatters';
@@ -28,17 +29,25 @@ function normalizeCart(raw) {
   return {
     ...EMPTY_CART,
     ...raw,
-    // Enforce single-cafe cart even if older multi-cafe data existed in localStorage
     items: normalized.filter((it) => it.cafeId === primaryCafeId),
   };
 }
 
 export function CartProvider({ children }) {
+  const { user, isAuthenticated } = useAuth();
   const [cart, setCart] = useState(() => normalizeCart(loadState('cart', EMPTY_CART)));
   const [pendingReplace, setPendingReplace] = useState(null);
   const cartRef = useRef(cart);
   cartRef.current = cart;
   const { showToast } = useToast();
+
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setCart(EMPTY_CART);
+      setPendingReplace(null);
+    }
+  }, [isAuthenticated, user]);
 
   const persistCart = useCallback((updater) => {
     setCart((prev) => {
@@ -73,7 +82,6 @@ export function CartProvider({ children }) {
     };
   };
 
-  // Single-cafe cart: only items from one cafe can be in the cart at a time
   const addItem = useCallback(
     (cafe, item, variant = null, addons = [], quantity = 1) => {
       const newLine = buildLine(cafe, item, variant, addons, quantity);

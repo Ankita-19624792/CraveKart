@@ -13,6 +13,7 @@ const reviewSchema = new mongoose.Schema({
   photoUrl: { type: String, default: '' },
   verificationStatus: { type: String, enum: ['verified', 'unverified'], default: 'unverified' },
   helpfulCount: { type: Number, default: 0 },
+  helpfulBy: { type: [String], default: [] },
   ownerReply: { type: String, default: '' },
   ownerReplyAt: { type: Date, default: null },
 }, { timestamps: true });
