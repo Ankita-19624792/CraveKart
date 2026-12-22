@@ -62,3 +62,19 @@ npm run dev
 - **Single-cafe cart:** Students order from one campus cafe at a time; switching cafes prompts to replace the cart.
 - **Server-validated totals:** Item prices, variants, addons, delivery fees, taxes, coupons, and Hybe Points are calculated strictly on the backend from MongoDB `Cafe.menu`.
 - **Mock Payment Gateway (Demo Mode):** Online orders enter `status: 'payment_pending'` (`paymentStatus: 'PENDING'`) and use `/student/payment?orderId=...` with manual **Simulate Successful Payment** / **Simulate Failed Payment** choices and a 2.5s processing animation. Failed payments retain the same order for retry without duplicates; Cash on Delivery confirms immediately.
+
+## 5. Seeded Cafe Owner Accounts (Dev / Demo)
+
+When `NODE_ENV=development` or `SEED_DEMO_DATA=true`, each of the 8 seeded campus cafes gets a linked `cafe_owner` account whose password comes from `DEMO_USER_PASSWORD`:
+
+| Cafe Slug | Cafe Name | Owner Email |
+|---|---|---|
+| `cafe-1` | Biryani Blues Canteen | `biryaniblues@iitcampus.ac.in` |
+| `cafe-2` | Nescafe Campus Hub | `nescafe@iitcampus.ac.in` |
+| `cafe-3` | Wok & Momo Corner | `wokmomo@iitcampus.ac.in` |
+| `cafe-4` | South Spice Express | `southspice@iitcampus.ac.in` |
+| `cafe-5` | The Night Owl Pizza & Burgers | `nightowl@iitcampus.ac.in` |
+| `cafe-6` | Chai Sutta & Rolls | `chaisutta@iitcampus.ac.in` |
+| `cafe-7` | Campus Bakehouse & Shakes | `bakehouse@iitcampus.ac.in` |
+| `cafe-8` | Punjabi Dhaba Point | `punjabidhaba@iitcampus.ac.in` |
+
