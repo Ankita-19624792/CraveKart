@@ -34,6 +34,14 @@ const publicUser = (user, cafe = null) => ({
   preferences: user.preferences,
 });
 
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const findCafeForOwner = async (user, fallbackSlug = '') => {
+  const byOwner = await Cafe.findOne({ owner: user._id });
+  if (byOwner) return byOwner;
+  return fallbackSlug ? Cafe.findOne({ slugId: fallbackSlug }) : null;
+};
+
 const DEMO_EMAIL_BY_ROLE = {
   student: 'aarav.sharma@iitcampus.ac.in',
   admin: 'admin@cravekart.campus.in',
@@ -93,6 +101,20 @@ const register = async (req, res) => {
     const normalizedEmail = email.trim().toLowerCase();
     if (await User.findOne({ email: normalizedEmail })) {
       return res.status(409).json({ message: 'An account with this email already exists.' });
+    }
+
+    if (normalizedRole === 'cafe_owner') {
+      const trimmedCafeName = cafeProfile.name.trim();
+      const duplicateCafe = await Cafe.findOne({
+        name: new RegExp(`^${escapeRegex(trimmedCafeName)}$`, 'i'),
+        isActive: { $ne: false },
+      }).select('_id');
+      if (duplicateCafe) {
+        return res.status(409).json({
+          message:
+            'A cafe with this name already exists. Please sign in with its owner account or use a different cafe name.',
+        });
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
@@ -173,9 +195,7 @@ const login = async (req, res) => {
     }
 
     const cafe =
-      user.role === 'cafe_owner'
-        ? await Cafe.findOne({ $or: [{ owner: user._id }, { slugId: user.cafeSlugId }] })
-        : null;
+      user.role === 'cafe_owner' ? await findCafeForOwner(user, user.cafeSlugId) : null;
 
     const token = generateToken(user);
     return res.status(200).json({
@@ -212,12 +232,10 @@ const demoLogin = async (req, res) => {
       return res.status(404).json({ message: 'Demo user is not seeded yet.' });
     }
 
-    let cafe = null;
-    if (user.role === 'cafe_owner') {
-      cafe = await Cafe.findOne({
-        $or: [{ owner: user._id }, { slugId: user.cafeSlugId || 'cafe-1' }],
-      });
-    }
+    const cafe =
+      user.role === 'cafe_owner'
+        ? await findCafeForOwner(user, user.cafeSlugId || 'cafe-1')
+        : null;
 
     const token = generateToken(user);
     return res.status(200).json({
@@ -236,9 +254,7 @@ const getMe = async (req, res) => {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ message: 'User not found.' });
     const cafe =
-      user.role === 'cafe_owner'
-        ? await Cafe.findOne({ $or: [{ owner: user._id }, { slugId: user.cafeSlugId }] })
-        : null;
+      user.role === 'cafe_owner' ? await findCafeForOwner(user, user.cafeSlugId) : null;
     return res.json({ user: publicUser(user, cafe) });
   } catch (error) {
     console.error('Get me error:', error);
