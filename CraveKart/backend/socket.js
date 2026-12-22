@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('./models/User');
 const Order = require('./models/Order');
 const Cafe = require('./models/Cafe');
+const CommunityMessage = require('./models/CommunityMessage');
 
 let ioInstance = null;
 
@@ -64,6 +65,25 @@ const initSocket = (httpServer) => {
     };
     socket.on('join:resale', joinResaleRoom);
     socket.on('join_resale_feed', joinResaleRoom);
+
+    socket.on('join:community', ({ roomId } = {}) => {
+      const cleanRoomId = String(roomId || '').trim();
+      if (!CommunityMessage.ALLOWED_ROOMS.includes(cleanRoomId)) {
+        return socket.emit('socket:error', { message: 'Invalid community room.' });
+      }
+      const room = `community_${cleanRoomId}`;
+      socket.join(room);
+      return socket.emit('joined', { room });
+    });
+
+    socket.on('leave:community', ({ roomId } = {}) => {
+      const cleanRoomId = String(roomId || '').trim();
+      if (!CommunityMessage.ALLOWED_ROOMS.includes(cleanRoomId)) {
+        return socket.emit('socket:error', { message: 'Invalid community room.' });
+      }
+      socket.leave(`community_${cleanRoomId}`);
+      return undefined;
+    });
 
     socket.on('join:order', async ({ orderId } = {}) => {
       try {

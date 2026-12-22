@@ -129,4 +129,15 @@ export const paymentApi = {
     apiRequest('/api/payments/simulate', { method: 'POST', token, body }),
 };
 
+export const communityApi = {
+  listMessages: (token, roomId, limit = 50) =>
+    apiRequest(`/api/community/${encodeURIComponent(roomId)}/messages?limit=${limit}`, { token }),
+  sendMessage: (token, roomId, text) =>
+    apiRequest(`/api/community/${encodeURIComponent(roomId)}/messages`, {
+      method: 'POST',
+      token,
+      body: { text },
+    }),
+};
+
 export { API_BASE_URL };

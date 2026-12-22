@@ -170,7 +170,6 @@ export function AuthProvider({ children }) {
     removeState('addresses');
     removeState('selected_address_id');
     removeState('verifications');
-    removeState('community_msgs');
   }, []);
 
   return (

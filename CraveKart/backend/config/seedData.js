@@ -5,6 +5,7 @@ const Order = require('../models/Order');
 const Review = require('../models/Review');
 const HybeTransaction = require('../models/HybeTransaction');
 const ResaleListing = require('../models/ResaleListing');
+const CommunityMessage = require('../models/CommunityMessage');
 
 function inferMoodAndFlavourTags(item, cafe) {
   // Only the dish's OWN text is used. The cafe's cuisine list must not be included: a cafe listed as
@@ -1203,6 +1204,45 @@ async function seedDatabaseIfEmpty() {
             image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80',
           },
         ],
+      },
+    ]);
+  }
+
+  // 7. Seed sample Community chat messages when demo seeding is active and collection is empty
+  if (seedDemo && (await CommunityMessage.countDocuments()) === 0 && stu) {
+    const now = Date.now();
+    await CommunityMessage.insertMany([
+      {
+        roomId: 'iit-north-general',
+        userId: stu._id,
+        author: stu.name,
+        hostel: stu.hostel || 'Aryabhatta Hostel',
+        text: 'Heads up! Biryani Blues just dropped a fresh batch of Dum Biryani — super aromatic today.',
+        createdAt: new Date(now - 60000 * 35),
+      },
+      {
+        roomId: 'iit-north-general',
+        userId: stu._id,
+        author: 'Meera Nair',
+        hostel: 'Gargi Hostel',
+        text: 'Anyone ordering from Wok & Momo or Nescafe right now? Late-night cravings hitting hard.',
+        createdAt: new Date(now - 60000 * 14),
+      },
+      {
+        roomId: 'aryabhatta-hostel',
+        userId: stu._id,
+        author: 'Siddharth K',
+        hostel: 'Aryabhatta Hostel',
+        text: 'Check Cancelled Order Resale! Snagged a farmhouse pizza for ₹119 ten mins ago.',
+        createdAt: new Date(now - 60000 * 8),
+      },
+      {
+        roomId: 'exam-week-fuel',
+        userId: stu._id,
+        author: 'Rohan Verma',
+        hostel: 'Ramanujan Block',
+        text: 'Classic Iced Cold Coffee from Nescafe Campus Hub is keeping the all-nighter alive!',
+        createdAt: new Date(now - 60000 * 5),
       },
     ]);
   }

@@ -49,6 +49,7 @@ app.use('/api/discover', require('./routes/discoverRoutes'));
 app.use('/api/resale', require('./routes/resaleRoutes'));
 app.use('/api/loyalty', require('./routes/loyaltyRoutes'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
+app.use('/api/community', require('./routes/communityRoutes'));
 
 app.use((req, res) => res.status(404).json({ message: 'API route not found.' }));
 app.use((error, req, res, next) => {

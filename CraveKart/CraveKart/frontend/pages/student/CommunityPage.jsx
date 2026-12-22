@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Award, MessageCircle, Plus, Send, Star, Trophy, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FoodImage from '../../components/common/FoodImage';
@@ -9,16 +9,53 @@ import { useCart } from '../../context/CartContext';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
 import { COLLEGE_CHAT_ROOMS } from '../../services/mockData';
+import { getSocket } from '../../services/socket';
 import { formatCurrency, formatTimeAgo } from '../../utils/formatters';
+
 export default function CommunityPage() {
-  const { cafes, reviews, communityMessages, sendCommunityMessage } = useData();
-  const { user } = useAuth();
+  const { cafes, reviews, communityMessages, loadCommunityMessages, sendCommunityMessage } = useData();
+  const { user, token } = useAuth();
   const { addItem } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [tab, setTab] = useState('chat'); // chat | rankings | reviews
   const [roomId, setRoomId] = useState(COLLEGE_CHAT_ROOMS[0].id);
   const [msgInput, setMsgInput] = useState('');
+  const [loadingChat, setLoadingChat] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'chat' || !roomId || !token) return undefined;
+
+    let active = true;
+    const syncRoom = () => {
+      const socket = getSocket();
+      if (socket?.connected) {
+        socket.emit('join:community', { roomId });
+      }
+      setLoadingChat(true);
+      loadCommunityMessages(roomId)
+        .catch((err) => {
+          if (active) showToast(err.message || 'Could not load room messages', 'error');
+        })
+        .finally(() => {
+          if (active) setLoadingChat(false);
+        });
+    };
+
+    syncRoom();
+    const socket = getSocket();
+    socket?.on('connect', syncRoom);
+
+    return () => {
+      active = false;
+      socket?.off('connect', syncRoom);
+      if (socket?.connected) {
+        socket.emit('leave:community', { roomId });
+      }
+    };
+  }, [tab, roomId, token, loadCommunityMessages, showToast]);
+
   const roomMessages = useMemo(
     () => communityMessages.filter((m) => m.roomId === roomId),
     [communityMessages, roomId]
@@ -38,12 +75,22 @@ export default function CommunityPage() {
     });
     return items.sort((a, b) => (b.item.rating || 4) - (a.item.rating || 4)).slice(0, 8);
   }, [cafes]);
-  const handleSendMsg = (e) => {
+
+  const handleSendMsg = async (e) => {
     e.preventDefault();
-    if (!msgInput.trim()) return;
-    sendCommunityMessage(roomId, user?.name, user?.hostel, msgInput);
-    setMsgInput('');
+    const clean = msgInput.trim();
+    if (!clean || sending) return;
+    setSending(true);
+    try {
+      await sendCommunityMessage(roomId, clean);
+      setMsgInput('');
+    } catch (err) {
+      showToast(err.message || 'Could not send message', 'error');
+    } finally {
+      setSending(false);
+    }
   };
+
   return (
     <div className="page-container mobile-safe-bottom" style={{ maxWidth: 880 }}>
       <div style={{ marginBottom: 14 }}>
@@ -51,7 +98,7 @@ export default function CommunityPage() {
           <Users size={20} color="var(--color-primary)" /> Campus Food Community
         </h1>
         <p className="section-subtitle">
-          {user?.college || 'IIT Campus North'} • Hostel chat rooms (device-local preview), top rankings &amp; verified food reviews
+          {user?.college || 'IIT Campus North'} • Hostel chat rooms, top rankings &amp; verified food reviews
         </p>
       </div>
       {/* Tabs */}
@@ -122,13 +169,17 @@ export default function CommunityPage() {
                 marginBottom: 14,
               }}
             >
-              {roomMessages.length === 0 ? (
+              {loadingChat && roomMessages.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                  Loading room messages...
+                </p>
+              ) : roomMessages.length === 0 ? (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
                   No messages in this room yet. Start the campus food conversation!
                 </p>
               ) : (
                 roomMessages.map((m) => {
-                  const isMe = m.author === user?.name;
+                  const isMe = m.userId ? m.userId === user?.id : m.author === user?.name;
                   return (
                     <div
                       key={m.id}
@@ -158,11 +209,13 @@ export default function CommunityPage() {
             <form onSubmit={handleSendMsg} style={{ display: 'flex', gap: 8 }}>
               <input
                 className="form-input"
+                maxLength={500}
                 placeholder="Share a craving, deal, or hostel food review..."
                 value={msgInput}
                 onChange={(e) => setMsgInput(e.target.value)}
+                disabled={sending}
               />
-              <button type="submit" className="btn btn-primary">
+              <button type="submit" className="btn btn-primary" disabled={sending || !msgInput.trim()}>
                 <Send size={16} />
               </button>
             </form>

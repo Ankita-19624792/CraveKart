@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cafeApi,
+  communityApi,
   discoverApi,
   loyaltyApi,
   orderApi,
@@ -10,7 +11,6 @@ import {
   volunteerApi,
 } from '../services/api';
 import {
-  INITIAL_COMMUNITY_MESSAGES,
   INITIAL_KITCHEN_GALLERIES,
   INITIAL_NOTIFICATIONS,
 } from '../services/mockData';
@@ -49,9 +49,7 @@ export function DataProvider({ children }) {
     loadState('kitchen_galleries', INITIAL_KITCHEN_GALLERIES)
   );
   const [verifications, setVerifications] = useState(() => loadState('verifications', {}));
-  const [communityMessages, setCommunityMessages] = useState(() =>
-    loadState('community_msgs', INITIAL_COMMUNITY_MESSAGES)
-  );
+  const [communityMessages, setCommunityMessages] = useState([]);
   const syncRef = useRef(null);
 
   const persistLocal = useCallback((key, setter, valueOrFn) => {
@@ -150,7 +148,7 @@ export function DataProvider({ children }) {
         setHybeTransactions([]);
         setNotifications(INITIAL_NOTIFICATIONS);
         setVerifications({});
-        setCommunityMessages(INITIAL_COMMUNITY_MESSAGES);
+        setCommunityMessages([]);
         setKitchenGalleries(INITIAL_KITCHEN_GALLERIES);
       }
     } catch (err) {
@@ -257,6 +255,15 @@ export function DataProvider({ children }) {
       }));
     };
 
+    const handleCommunityMessage = (payload) => {
+      const incoming = payload?.message || payload;
+      if (!incoming?.id) return;
+      setCommunityMessages((prev) => {
+        if (prev.some((m) => m.id === incoming.id)) return prev;
+        return [...prev, incoming];
+      });
+    };
+
     if (socket.connected) handleConnect();
     socket.on('connect', handleConnect);
     socket.on('order:new', handleOrderNew);
@@ -265,6 +272,7 @@ export function DataProvider({ children }) {
     socket.on('resale:claimed', handleResaleClaimed);
     socket.on('loyalty:rewarded', handleLoyaltyRewarded);
     socket.on('driver:location', handleDriverLocation);
+    socket.on('community:message', handleCommunityMessage);
 
     return () => {
       socket.off('connect', handleConnect);
@@ -274,6 +282,7 @@ export function DataProvider({ children }) {
       socket.off('resale:claimed', handleResaleClaimed);
       socket.off('loyalty:rewarded', handleLoyaltyRewarded);
       socket.off('driver:location', handleDriverLocation);
+      socket.off('community:message', handleCommunityMessage);
     };
   }, [token, user?.role, user?.cafeId, refreshFromBackend, refreshLoyalty, addNotification]);
 
@@ -282,7 +291,6 @@ export function DataProvider({ children }) {
       if (key === 'notifications') setNotifications(loadState('notifications', INITIAL_NOTIFICATIONS));
       if (key === 'kitchen_galleries') setKitchenGalleries(loadState('kitchen_galleries', INITIAL_KITCHEN_GALLERIES));
       if (key === 'verifications') setVerifications(loadState('verifications', {}));
-      if (key === 'community_msgs') setCommunityMessages(loadState('community_msgs', INITIAL_COMMUNITY_MESSAGES));
     });
     syncRef.current = channel;
     return () => channel.destroy();
@@ -712,20 +720,30 @@ export function DataProvider({ children }) {
     [persistLocal]
   );
 
-  const sendCommunityMessage = useCallback(
-    (roomId, author, hostel, text) => {
-      const msg = {
-        id: `msg-${Date.now()}`,
-        roomId,
-        author: author || 'Student',
-        hostel: hostel || 'Campus Hostel',
-        text: text.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      persistLocal('community_msgs', setCommunityMessages, (prev) => [...prev, msg]);
-      return msg;
+  const loadCommunityMessages = useCallback(
+    async (roomId, limit = 50) => {
+      if (!token || !roomId) return [];
+      const res = await communityApi.listMessages(token, roomId, limit);
+      const msgs = res.messages || [];
+      setCommunityMessages((prev) => [...prev.filter((m) => m.roomId !== roomId), ...msgs]);
+      return msgs;
     },
-    [persistLocal]
+    [token]
+  );
+
+  const sendCommunityMessage = useCallback(
+    async (roomId, text) => {
+      if (!token) throw new Error('Please sign in to send messages.');
+      const res = await communityApi.sendMessage(token, roomId, text);
+      if (res?.message) {
+        setCommunityMessages((prev) => {
+          if (prev.some((m) => m.id === res.message.id)) return prev;
+          return [...prev, res.message];
+        });
+      }
+      return res?.message;
+    },
+    [token]
   );
 
   return (
@@ -776,6 +794,7 @@ export function DataProvider({ children }) {
         submitUnboxingVerification,
         addKitchenPhoto,
         removeKitchenPhoto,
+        loadCommunityMessages,
         sendCommunityMessage,
       }}
     >
