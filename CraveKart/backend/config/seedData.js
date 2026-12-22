@@ -593,6 +593,62 @@ async function seedDatabaseIfEmpty() {
       cafeSlugId: 'cafe-1',
     },
     {
+      email: 'nescafe@iitcampus.ac.in',
+      name: 'Nescafe Campus Hub Manager',
+      role: 'cafe_owner',
+      phone: '9820011224',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-2',
+    },
+    {
+      email: 'wokmomo@iitcampus.ac.in',
+      name: 'Wok & Momo Owner',
+      role: 'cafe_owner',
+      phone: '9820011225',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-3',
+    },
+    {
+      email: 'southspice@iitcampus.ac.in',
+      name: 'South Spice Owner',
+      role: 'cafe_owner',
+      phone: '9820011226',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-4',
+    },
+    {
+      email: 'nightowl@iitcampus.ac.in',
+      name: 'The Night Owl Owner',
+      role: 'cafe_owner',
+      phone: '9820011227',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-5',
+    },
+    {
+      email: 'chaisutta@iitcampus.ac.in',
+      name: 'Chai Sutta & Rolls Owner',
+      role: 'cafe_owner',
+      phone: '9820011228',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-6',
+    },
+    {
+      email: 'bakehouse@iitcampus.ac.in',
+      name: 'Campus Bakehouse Owner',
+      role: 'cafe_owner',
+      phone: '9820011229',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-7',
+    },
+    {
+      email: 'punjabidhaba@iitcampus.ac.in',
+      name: 'Punjabi Dhaba Owner',
+      role: 'cafe_owner',
+      phone: '9820011230',
+      college: 'IIT Campus North',
+      cafeSlugId: 'cafe-8',
+    },
+    {
       email: 'kabir.vol@iitcampus.ac.in',
       name: 'Kabir Patel',
       role: 'volunteer',
@@ -668,26 +724,34 @@ async function seedDatabaseIfEmpty() {
     userByEmail[spec.email] = existing;
   }
 
-  // 2. Ensure cafes exist (and backfill moodTags/flavourTags for Discover)
-  const cafeOwner = userByEmail['biryaniblues@iitcampus.ac.in'];
+  // 2. Ensure cafes exist (backfill owner accounts and moodTags/flavourTags for Discover)
+  const ownerBySlug = {};
+  for (const user of Object.values(userByEmail)) {
+    if (user.role === 'cafe_owner' && user.cafeSlugId) {
+      ownerBySlug[user.cafeSlugId] = user;
+    }
+  }
+
   for (const c of SEED_CAFES) {
     const taggedMenu = (c.menu || []).map((m) => ({
       ...m,
       ...inferMoodAndFlavourTags(m, c),
     }));
+    const ownerUser = ownerBySlug[c.slugId];
     const exists = await Cafe.findOne({ slugId: c.slugId });
     if (!exists) {
       const payload = { ...c, menu: taggedMenu };
-      if (c.slugId === 'cafe-1' && cafeOwner) {
-        const ownerHasCafe = await Cafe.findOne({ owner: cafeOwner._id });
-        if (!ownerHasCafe) payload.owner = cafeOwner._id;
+      if (ownerUser) {
+        const ownerHasCafe = await Cafe.findOne({ owner: ownerUser._id });
+        if (!ownerHasCafe) payload.owner = ownerUser._id;
       }
       await Cafe.create(payload);
     } else {
       // Re-tag seeded dishes on every start so corrected tagging rules reach existing databases.
       // Dishes that are not part of this seed and already have tags (e.g. from the MNNIT CSV) are left alone.
       const seedIds = new Set((c.menu || []).map((x) => x.id));
-      let changed = false;
+      let menuChanged = false;
+      let ownerChanged = false;
       exists.menu = (exists.menu || []).map((m) => {
         const obj = m.toObject ? m.toObject() : m;
         const hasTags = obj.moodTags && obj.moodTags.length > 0;
@@ -697,12 +761,19 @@ async function seedDatabaseIfEmpty() {
           JSON.stringify(tags.flavourTags) !== JSON.stringify(obj.flavourTags || []) ||
           JSON.stringify(tags.moodTags) !== JSON.stringify(obj.moodTags || [])
         ) {
-          changed = true;
+          menuChanged = true;
         }
         return { ...obj, ...tags };
       });
-      if (changed) {
-        exists.markModified('menu');
+      if (!exists.owner && ownerUser) {
+        const ownerHasCafe = await Cafe.findOne({ owner: ownerUser._id });
+        if (!ownerHasCafe) {
+          exists.owner = ownerUser._id;
+          ownerChanged = true;
+        }
+      }
+      if (menuChanged) exists.markModified('menu');
+      if (menuChanged || ownerChanged) {
         await exists.save();
       }
     }
